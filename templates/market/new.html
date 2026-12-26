@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}发布商品{% endblock %}
+{% block content %}
+<div class="form-layout">
+  <section class="panel">
+    <h1>发布商品</h1>
+    <p class="muted">填写商品信息后，商品会出现在在售列表中。</p>
+    <form method="post" enctype="multipart/form-data" class="stack">{% csrf_token %}
+      {{ form.as_div }}
+      <button class="button" type="submit">确认发布</button>
+    </form>
+  </section>
+  <aside class="panel aside">
+    <h2>需要帮忙整理信息？</h2>
+    <p>上传商品照片或描述，生成可以修改的发布草稿。</p>
+    <a href="{% url 'sell' %}">打开智能帮卖 →</a>
+    <hr>
+    <h2>先查成交价</h2>
+    <p>定价参考会展示同分类、同成色的成交样本，可以把参考价带回这张表单。</p>
+    <a href="{% url 'price_guide' %}">查看定价参考 →</a>
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}审核帮卖草稿{% endblock %}
+{% block content %}
+<section class="sell-page">
+  <a href="{% url 'sell' %}" class="back">← 返回智能帮卖</a>
+  <div class="sell-heading"><div><h1>核对发布草稿</h1>
+    <p>修改商品信息和价格，再确认发布。</p></div>
+    <span class="tag">{% if draft.engine == "model" %}{{ model_name }} · 本地推理{% else %}文字规则 · 降级模式{% endif %}</span>
+  </div>
+  <div class="sell-grid result-grid">
+    <section class="panel">
+      {% if has_photo %}<img class="draft-photo" src="{% url 'sell_photo' draft.pk %}" alt="草稿商品照片">{% endif %}
+      {% if result.missing %}<p class="notice">请补充{{ result.missing|join:"、" }}，再点「重新查价」。</p>{% endif %}
+      <form method="post" class="stack review-form">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        {% for field in form %}
+          {% if field.name == 'allow_duplicate' %}
+            {% if result.duplicates or field.errors %}
+              <div class="duplicate">{{ field.errors }}<label class="sell-check">{{ field }} {{ field.label }}</label></div>
+            {% endif %}
+          {% else %}
+            <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+          {% endif %}
+        {% endfor %}
+        <div class="choices">
+          <button class="button" name="action" value="publish">确认并公开发布</button>
+          <button class="button secondary" name="action" value="refresh">重新查价</button>
+        </div>
+      </form>
+      {% if draft.original %}<details class="original"><summary>查看原始描述</summary><p>{{ draft.original|linebreaksbr }}</p></details>{% endif %}
+    </section>
+    <aside class="sell-aside">
+      <section class="panel sell-evidence">
+        <div class="card-top"><h2>参考价格</h2><span class="tag">{% if draft.demo_samples %}模拟成交{% else %}普通订单{% endif %}</span></div>
+        {% if result.suggestion %}
+          <div class="price large">¥{{ result.suggestion }}</div>
+          <p class="muted">{{ draft.fields.title }} · {{ result.samples|length }} 笔相似成交的中位数</p>
+        {% elif result.samples %}
+          <p>相似成交不足 3 笔，未给出参考价。可以根据样本自行填写。</p>
+        {% else %}
+          <p>当前没有足够的成交依据，请核对商品信息或自行填写价格。</p>
+        {% endif %}
+        {% if result.samples %}<div class="table-wrap"><table>
+          <thead><tr><th scope="col">成交商品</th><th scope="col">相似度</th><th scope="col">成交价</th></tr></thead>
+          <tbody>{% for row in result.samples %}<tr><td>{{ row.title }}<small>{{ row.date }}</small></td>
+          <td>{{ row.similarity }}%</td><td>¥{{ row.price }}</td></tr>{% endfor %}</tbody>
+        </table></div>{% endif %}
+        {% if result.duplicates %}<p class="notice">你的集市里找到了同名商品。<a href="{% url 'mine' %}">核对我的发布</a></p>{% endif %}
+      </section>
+      <section class="panel"><h2>本次处理</h2>
+        <ol class="sell-trace">{% for event in result.events %}<li><b>{{ event.name }}</b>{% if event.ms %}<small>{{ event.ms }} 毫秒</small>{% endif %}<span>{{ event.detail }}</span></li>{% endfor %}</ol>
+      </section>
+    </aside>
+  </div>
+</section>
+{% endblock %}

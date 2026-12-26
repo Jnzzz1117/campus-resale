@@ -1,0 +1,117 @@
+from io import StringIO
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.test import Client, TestCase, override_settings
+
+from .models import Listing, SellingDraft
+from .sell_model import ModelUnavailable
+
+
+@override_settings(DEMO_MODE=True)
+class SellingAgentTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", stdout=StringIO())
+        cls.user = get_user_model().objects.create_user("review-owner")
+        cls.other = get_user_model().objects.create_user("other-user")
+
+    def setUp(self):
+        self.client.force_login(self.user)
+        self.draft_data = {"title": "头戴式蓝牙耳机", "category": "electronics", "condition": "good",
+                           "description": "自习时用过一学期。", "next_step": "compare"}
+        self.confirmed = {key: value for key, value in self.draft_data.items() if key != "next_step"}
+        self.confirmed.update(price="131.50", action="publish")
+
+    def generate(self, **payload):
+        with patch("market.sell_agent.analyze_item", return_value=self.draft_data):
+            response = self.client.post("/sell/", payload)
+        self.assertEqual(response.status_code, 302)
+        return response.url, self.user.selling_drafts.get()
+
+    def test_example_uses_image_and_retrieval_then_confirms_once(self):
+        before = Listing.objects.count()
+        url, draft = self.generate(mode="example")
+        self.assertTrue(draft.image)
+        self.assertEqual(draft.engine, "model")
+        self.assertEqual(draft.analysis["suggestion"], "128.00")
+        self.assertEqual(len(draft.analysis["samples"]), 5)
+        self.assertEqual(Listing.objects.count(), before)
+        page = self.client.get(url)
+        self.assertContains(page, "确认并公开发布")
+        self.assertContains(page, "模拟成交")
+        self.assertContains(page, "128.00")
+        self.assertContains(page, "Qwen3.5-0.8B")
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as folder, self.settings(MEDIA_ROOT=folder):
+            initial = self.client.post(url, data={**self.confirmed, "title": "头戴式蓝牙耳机 · 自用"})
+            second = self.client.post(url, data=self.confirmed)
+        self.assertEqual(initial.url, second.url)
+        draft.refresh_from_db()
+        listing = draft.listing
+        self.assertEqual(Listing.objects.count(), before + 1)
+        self.assertEqual(str(listing.price), "131.50")
+        self.assertEqual(listing.title, "头戴式蓝牙耳机 · 自用")
+        self.assertEqual(listing.seller, self.user)
+        self.assertTrue(listing.is_demo)
+        self.assertTrue(listing.photo.name)
+        self.assertEqual(bytes(draft.image), b"")
+
+    def test_draft_and_image_are_private(self):
+        url, draft = self.generate(mode="example")
+        image_url = f"/sell/{draft.pk}/photo/"
+        photo = self.client.get(image_url)
+        self.assertEqual(photo.status_code, 200)
+        self.assertIn("private", photo["Cache-Control"])
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(image_url).status_code, 404)
+        self.assertEqual(self.client.post(url, self.confirmed).status_code, 404)
+
+    def test_fallback_is_labeled_when_model_fails(self):
+        with patch("market.sell_agent.analyze_item", side_effect=ModelUnavailable):
+            response = self.client.post("/sell/", {"description": "出一副头戴式蓝牙耳机，成色良好。", "demo": "on"})
+        draft = SellingDraft.objects.get(owner=self.user)
+        self.assertEqual(draft.engine, "fallback")
+        self.assertEqual(draft.analysis["suggestion"], "128.00")
+        self.assertContains(self.client.get(response.url), "降级模式")
+
+    def test_model_can_request_follow_up_and_user_can_retry_pricing(self):
+        # Even a well-formed model reply cannot assert the item's physical condition.
+        url, draft = self.generate(description="出一副头戴式蓝牙耳机。", demo="on")
+        self.assertIn("成色", draft.analysis["missing"])
+        self.assertEqual(draft.analysis["samples"], [])
+        data = {**self.confirmed, "action": "refresh", "price": ""}
+        response = self.client.post(url, data)
+        self.assertRedirects(response, url)
+        draft.refresh_from_db()
+        self.assertEqual(draft.analysis["suggestion"], "128.00")
+        self.assertFalse(draft.listing_id)
+
+    def test_filters_disallowed_description_and_requires_confirmation_for_duplicates(self):
+        url, draft = self.generate(description="耳机，如图。")
+        Listing.objects.create(seller=self.user, title=self.confirmed["title"], price=122,
+                                         category="electronics", condition="good", description="旧耳机")
+        bad = self.client.post(url, {**self.confirmed, "description": "出售考试答案", "allow_duplicate": "on"})
+        self.assertContains(bad, "限制的交易内容")
+        duplicate = self.client.post(url, self.confirmed)
+        self.assertContains(duplicate, "同名在售或预订商品")
+        draft.refresh_from_db()
+        self.assertIsNone(draft.listing_id)
+
+    def test_server_rejects_invalid_image_and_requires_auth_and_csrf(self):
+        page = self.client.post("/sell/", {"photo": SimpleUploadedFile("bad.jpg", b"broken")})
+        self.assertTrue(page.context["form"]["photo"].errors)
+        public = Client()
+        self.assertEqual(public.get("/sell/").status_code, 302)
+        checked = Client(enforce_csrf_checks=True)
+        checked.force_login(self.user)
+        self.assertEqual(checked.post("/sell/", {"mode": "example"}).status_code, 403)
+
+    @override_settings(DEMO_MODE=False)
+    def test_ordinary_mode_cannot_request_demo_example(self):
+        self.assertEqual(self.client.post("/sell/", {"mode": "example"}).status_code, 404)
+

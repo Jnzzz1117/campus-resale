@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}智能帮卖{% endblock %}
+{% block content %}
+<section class="sell-page">
+  <div class="sell-heading">
+    <div><h1>智能帮卖</h1><p>说说你准备卖什么，拾集会整理草稿，并从已成交的商品中找定价参考。</p></div>
+    <span class="tag">{% if ready %}本地模型可用{% else %}可用文字规则{% endif %}</span>
+  </div>
+  <div class="sell-grid">
+    <section class="panel">
+      <h2>添加商品信息</h2>
+      <form method="post" enctype="multipart/form-data" class="stack" data-selling-form>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div>{{ form.description.label_tag }}{{ form.description }}{{ form.description.errors }}</div>
+        <div class="sell-upload">{{ form.photo.label_tag }}{{ form.photo }}{{ form.photo.errors }}
+          <span class="helptext">选填 · JPG、PNG、WebP · 最大 5 MB</span>
+        </div>
+        {% if demo_mode %}<label class="sell-check">{{ form.demo }} {{ form.demo.label }}</label>{% endif %}
+        <button class="button" type="submit">生成发布草稿</button>
+        <span data-selling-feedback role="status"></span>
+      </form>
+    </section>
+    <aside class="sell-aside">
+      {% if demo_mode %}
+      <section class="panel sell-example">
+        <div class="product-photo tile tile-0" role="img" aria-label="头戴式蓝牙耳机示例照片"></div>
+        <div class="sell-example-copy"><h2>试试耳机示例</h2><p>用示例照片、商品描述和模拟成交，查看一份完整草稿。</p>
+        <form method="post" data-selling-form>{% csrf_token %}
+          <button class="button secondary" name="mode" value="example">使用示例</button>
+          <span data-selling-feedback role="status"></span>
+        </form></div>
+      </section>
+      {% endif %}
+      <section class="panel"><h2>最近草稿</h2>
+        {% if recent %}
+          <ul class="drafts">{% for draft in recent %}<li><a href="{% url 'sell_review' draft.pk %}">{{ draft.fields.title|default:"未命名草稿" }}</a><small>{{ draft.created_at|date:"m-d H:i" }}</small></li>{% endfor %}</ul>
+        {% else %}<p class="muted">暂无待确认的草稿。</p>{% endif %}
+        <a href="{% url 'create_listing' %}">手动发布 →</a>
+      </section>
+    </aside>
+  </div>
+</section>
+<script src="{% static 'market/sell.js' %}" defer></script>
+{% endblock %}

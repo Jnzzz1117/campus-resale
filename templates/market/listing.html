@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'catalog' %}">← 回到商品集市</a>
+<div class="detail-grid">
+  <article class="panel">
+    {% include "market/photo.html" %}
+    <div class="card-top"><span class="tag {{ item.category }}">{{ item.get_category_display }}</span>{% if item.is_demo %}<span class="tag">模拟商品</span>{% endif %}</div>
+    <h1>{{ item.title }}</h1>
+    <p class="muted">{{ item.get_condition_display }} · {{ item.created_at|date:"Y-m-d" }} 发布</p>
+    <h2>商品描述</h2>
+    <div class="description">{{ item.description|linebreaksbr }}</div>
+  </article>
+  <aside class="panel aside">
+    <span class="tag">{{ item.get_state_display }}</span>
+    <p class="price large"><small>¥</small>{{ item.price }}</p>
+    <dl><dt>卖家</dt><dd>{{ item.seller.username }}</dd><dt>交接方式</dt><dd>线下当面交接</dd></dl>
+    {% if request.user.pk == item.seller_id %}
+      <a class="button secondary" href="{% url 'orders' %}?role=sell">查看卖出订单</a>
+    {% elif item.state == "on_sale" %}
+      {% if request.user.is_authenticated %}
+      <form method="post" action="{% url 'reserve' item.pk %}">{% csrf_token %}<input type="hidden" name="version" value="{{ item.version }}"><button class="button" type="submit">预订这件商品</button></form>
+      {% else %}
+      <a class="button" href="{% url 'login' %}?next={{ request.path|urlencode }}">登录后预订</a>
+      {% endif %}
+    {% else %}
+      <p class="muted">这件商品目前无法预订。</p>
+    {% endif %}
+    <p class="form-tail"><a href="{% url 'price_guide' %}?title={{ item.title|urlencode }}&amp;category={{ item.category }}&amp;condition={{ item.condition }}&amp;sample={% if item.is_demo %}demo{% else %}real{% endif %}">查看相似成交价 →</a></p>
+  </aside>
+</div>
+{% endblock %}

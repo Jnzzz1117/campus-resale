@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}登录{% endblock %}
+{% block content %}
+<section class="panel auth">
+  <h1>登录拾集</h1><p class="muted">登录后可以发布商品、预订和管理订单。</p>
+  {% if demo_mode %}
+  <div class="demo-box"><strong>本机演示</strong>
+    <p>用模拟账号体验交易。两个角色共用演示数据。</p>
+    <div class="choices">
+    <form method="post" action="{% url 'demo_login' 'buyer' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}"><button class="button secondary">体验买家</button></form>
+    <form method="post" action="{% url 'demo_login' 'seller' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}"><button class="button secondary">体验卖家</button></form>
+    </div>
+  </div>
+  {% endif %}
+  <form method="post" class="stack">{% csrf_token %}{{ form.as_div }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button type="submit" class="button">登录</button>
+  </form>
+  <p class="form-tail">第一次使用？ <a href="{% url 'signup' %}?next={{ next|urlencode }}">注册账号</a></p>
+</section>
+{% endblock %}

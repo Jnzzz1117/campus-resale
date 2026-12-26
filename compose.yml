@@ -1,0 +1,106 @@
+name: shiji
+x-backend: &backend
+  image: shiji-market:local
+  env_file: .env
+  environment:
+    MARKET_DB_ENGINE: mysql
+    MYSQL_HOST: db
+    MYSQL_PORT: "3306"
+    MARKET_REDIS_URL: redis://redis:6379/1
+    CELERY_BROKER_URL: redis://redis:6379/2
+    SELL_MODEL_ORIGIN: http://model:8097
+    MARKET_USE_SPA: "1"
+  volumes:
+    - ./media:/site/media
+  restart: unless-stopped
+
+services:
+  db:
+    image: mysql:8.4
+    env_file: .env
+    command: ["--mysql-native-password=OFF", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci"]
+    volumes:
+      - mysql:/var/lib/mysql
+    ports:
+      - "127.0.0.1:3309:3306"
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping --protocol=tcp -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 4s
+      timeout: 3s
+      retries: 24
+      start_period: 15s
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis:/data
+    ports:
+      - "127.0.0.1:6389:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+  web:
+    <<: *backend
+    build: .
+    command: ["sh", "/site/ops/web.sh"]
+    ports:
+      - "127.0.0.1:${MARKET_PORT:-8096}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 18
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "campus_market.celery:app", "worker", "--loglevel=INFO", "--concurrency=2"]
+    depends_on:
+      web:
+        condition: service_healthy
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "campus_market.celery:app", "beat", "--loglevel=INFO", "--schedule=/tmp/shiji-beat"]
+    depends_on:
+      web:
+        condition: service_healthy
+  model:
+    profiles: ["model"]
+    image: ghcr.io/ggml-org/llama.cpp:server
+    command:
+      - "-m"
+      - "/models/Qwen3.5-0.8B-Q4_0.gguf"
+      - "--mmproj"
+      - "/models/mmproj-Qwen3.5-0.8B-Q8_0.gguf"
+      - "--alias"
+      - "Qwen3.5-0.8B"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8097"
+      - "--no-webui"
+      - "--reasoning-budget"
+      - "0"
+      - "-c"
+      - "4096"
+      - "--parallel"
+      - "1"
+    volumes:
+      - ./local-model:/models:ro
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8097/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+volumes:
+  mysql:
+  redis:

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}我的发布{% endblock %}
+{% block content %}
+<h1>我的发布</h1>
+{% if page.object_list %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>商品</th><th>标价</th><th>状态</th><th>操作</th></tr></thead>
+  <tbody>
+    {% for item in page %}
+    <tr><td><a href="{{ item.get_absolute_url }}">{{ item.title }}</a>{% if item.is_demo %}<small>模拟商品</small>{% endif %}</td>
+    <td>¥{{ item.price|floatformat:"-2" }}</td><td>{{ item.get_state_display }}</td>
+    <td>{% if item.state == 'on_sale' or item.state == 'offline' %}
+    <form method="post" action="{% url 'visibility' item.pk %}">{% csrf_token %}
+      <input type="hidden" name="version" value="{{ item.version }}">
+      {% if item.state == 'on_sale' %}<button class="button secondary button-sm" name="action" value="hide">下架</button>
+      {% else %}<button class="button secondary button-sm" name="action" value="show">重新上架</button>{% endif %}
+    </form>
+    {% else %}<a href="{% url 'orders' %}?role=sell">卖出记录</a>{% endif %}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include 'market/pagination.html' %}
+{% else %}<div class="empty">你还没有发布过商品。<a href="{% url 'create_listing' %}">发布第一件闲置</a></div>{% endif %}
+{% endblock %}

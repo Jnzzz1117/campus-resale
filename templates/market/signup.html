@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}注册{% endblock %}
+{% block content %}
+<section class="panel auth">
+  <h1>注册拾集账号</h1>
+  <form method="post" class="stack">{% csrf_token %}<input type="hidden" name="next" value="{{ request.GET.next }}">{{ form.as_div }}
+    <button type="submit" class="button">注册并登录</button>
+  </form>
+  <p class="form-tail">已有账号？ <a href="{% url 'login' %}">登录</a></p>
+</section>
+{% endblock %}

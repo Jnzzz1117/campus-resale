@@ -1,0 +1,16 @@
+.venv
+**/__pycache__
+frontend/node_modules
+static/spa
+staticfiles
+*.sqlite3*
+*.zip
+*.log
+.env
+.tmp
+ops-data
+local-model
+media
+demo-agent
+bench-results
+.git

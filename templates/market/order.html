@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}订单 #{{ order.pk }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'orders' %}">← 回到我的订单</a>
+<div class="detail-grid">
+  <article class="panel">
+    <div class="card-top"><span class="muted">订单 #{{ order.pk }}{% if order.listing.is_demo %} · 模拟商品{% endif %}</span><span class="tag state-{{ order.state }}">{{ order.get_state_display }}</span></div>
+    <h1>{{ order.listing.title }}</h1>
+    <dl><dt>买家</dt><dd>{{ order.buyer.username }}</dd><dt>卖家</dt><dd>{{ order.listing.seller.username }}</dd><dt>预订价格</dt><dd>¥{{ order.agreed_price }}</dd></dl>
+    <h2>订单进度</h2>
+    <ol class="timeline">
+      {% for event in events %}
+      <li><strong>{{ event.get_state_display }}</strong><span class="muted">{{ event.created_at|date:"Y-m-d H:i" }} · {% if event.automated %}系统超时关单{% else %}{{ event.actor.username }}{% endif %}</span></li>
+      {% endfor %}
+    </ol>
+    <h2>交接留言</h2>
+    {% for note in notes %}<div class="note"><b>{{ note.author.username }}</b> · {{ note.created_at|date:"m-d H:i" }}<br>{{ note.content|linebreaksbr }}</div>
+    {% empty %}<p class="muted">暂无留言</p>{% endfor %}
+    {% if order.state == "reserved" %}
+    <form class="stack" method="post" action="{% url 'add_note' order.pk %}">{% csrf_token %}
+      <textarea aria-label="交接留言" placeholder="和对方约个交接时间和地点" rows="2" name="content" maxlength="300" required></textarea>
+      <button class="button secondary" type="submit">发送留言</button>
+    </form>
+    {% endif %}
+  </article>
+  <aside class="panel aside">
+    <h2>交接与售出</h2>
+    {% if order.state == "reserved" %}
+      <p>{% if is_seller %}商品交接完成后，由你确认售出。{% else %}请与卖家当面交接，卖家确认后订单会显示为已完成。{% endif %}</p>
+      <div class="stack">
+        {% if is_seller %}<form method="post" action="{% url 'order_transition' order.pk 'complete' %}">{% csrf_token %}<button class="button" type="submit">确认已交接</button></form>{% endif %}
+        <form method="post" action="{% url 'order_transition' order.pk 'cancel' %}">{% csrf_token %}<button class="button secondary" type="submit">取消订单并释放商品</button></form>
+      </div>
+    {% else %}
+      <p>该订单已结束。</p>
+    {% endif %}
+    {% if demo_mode and order.buyer.username == '拾集买家' and order.listing.seller.username == '拾集卖家' %}
+    <div class="demo-box"><p>本机演示 · 查看交易另一方的操作</p>
+      <form method="post" action="{% if is_seller %}{% url 'demo_login' 'buyer' %}{% else %}{% url 'demo_login' 'seller' %}{% endif %}">
+        {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+        <button class="button secondary">切换到{% if is_seller %}买家{% else %}卖家{% endif %}视角</button>
+      </form>
+    </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% if item.photo %}
+  <img class="product-photo" src="{{ item.photo.url }}" alt="{{ item.title }}" loading="lazy">
+{% elif item.image_slot != None %}
+  <div class="product-photo tile tile-{{ item.image_slot }}" role="img" aria-label="{{ item.title }}示意图"></div>
+{% else %}
+  <div class="product-photo blank-photo {{ item.category }}">{{ item.get_category_display }} · 暂无实拍</div>
+{% endif %}

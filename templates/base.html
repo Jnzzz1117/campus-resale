@@ -1,0 +1,40 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}校园二手{% endblock %} · 拾集</title>
+  <link rel="stylesheet" href="{% static 'market/main.css' %}">
+  <link rel="icon" href="{% static 'market/brand.svg' %}" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="{% url 'catalog' %}"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40"><path fill="#195640" d="M4 11 Q4 8 8 8 H32 Q36 8 36 11 L38 31 Q38 37 32 37 H8 Q2 37 2 31 Z"/><path d="M13 14 V10 a7 7 0 0 1 14 0 V14" fill="none" stroke="#195640" stroke-width="3.5"/><path d="M12 20 Q20 30 28 20" fill="none" stroke="#e0f394" stroke-width="3.5" stroke-linecap="round"/></svg><span>拾集</span></a>
+    <nav aria-label="主导航">
+      <a href="{% url 'catalog' %}" {% if request.resolver_match.url_name == 'catalog' %}aria-current="page"{% endif %}>商品集市</a>
+      <a href="{% url 'price_guide' %}" {% if request.resolver_match.url_name == 'price_guide' %}aria-current="page"{% endif %}>定价参考</a>
+      <a href="{% url 'sell' %}" {% if request.resolver_match.url_name == 'sell' or request.resolver_match.url_name == 'sell_review' %}aria-current="page"{% endif %}>智能帮卖</a>
+      {% if request.user.is_authenticated %}<a href="{% url 'mine' %}" {% if request.resolver_match.url_name == 'mine' %}aria-current="page"{% endif %}>我的发布</a>{% endif %}
+      <a href="{% url 'orders' %}" {% if request.resolver_match.url_name == 'orders' %}aria-current="page"{% endif %}>我的订单</a>
+    </nav>
+    <div class="top-actions">
+      {% if request.user.is_authenticated %}
+        <span class="account">{{ request.user.username }}</span><form class="inline" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="quiet" type="submit">退出</button></form>
+
+      {% else %}
+        <a class="sign" href="{% url 'login' %}">登录</a>
+      {% endif %}
+      <a class="button button-sm" href="{% url 'create_listing' %}"><span aria-hidden="true">＋</span> 发布闲置</a>
+    </div>
+  </div>
+</header>
+<main class="wrap" id="main">
+  {% if messages %}<ul class="messages" aria-live="polite">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer><div class="wrap"><strong>拾集 · 校园二手</strong><span>{% if demo_mode %}本地演示 · 采用模拟商品与模拟成交{% else %}校园面交 · 线下结算{% endif %}</span></div></footer>
+</body>
+</html>

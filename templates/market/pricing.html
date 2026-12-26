@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}定价参考{% endblock %}
+{% block content %}
+<section class="section">
+  <h1>定价参考</h1>
+  <p class="intro">输入名称、分类和成色，查看最近 {{ days }} 天的同类成交记录。</p>
+  <div class="price-grid">
+    <section class="panel">
+      <h2>比较条件</h2>
+      <form class="stack" method="get">{{ form.as_div }}<button class="button" type="submit">计算参考价</button></form>
+    </section>
+    <section class="panel">
+      <h2>如何计算</h2>
+      <p>在相同分类和成色中，按名称相似度挑出最多 {{ max_samples }} 笔成交。至少匹配到 {{ min_samples }} 笔，才计算价格中位数。</p>
+      <p class="muted">名称相似度使用 TF-IDF 和余弦相似度计算。同名商品的型号、配置可能不同，请核对样本。模拟数据与普通订单分开计算。</p>
+    </section>
+  </div>
+  {% if result %}
+  <section class="panel price-result" aria-labelledby="price-title">
+    <div class="card-top"><h2 id="price-title">计算结果</h2><span class="tag">{% if demo %}模拟数据{% else %}普通订单{% endif %}</span></div>
+    <p class="muted">候选成交 {{ result.candidates }} 笔 · 相似样本 {{ result.samples|length }} 笔</p>
+    {% if result.suggestion %}
+      <div class="result-summary"><div><span class="muted">参考中位价</span><div class="price large"><small>¥</small>{{ result.suggestion }}</div></div>
+      <div><span class="muted">本次样本</span><strong>{{ result.samples|length }} 笔</strong></div>
+      <div><span class="muted">成交价范围</span><strong>¥{{ result.low }} 至 ¥{{ result.high }}</strong></div></div>
+      <a class="button secondary" href="{% url 'create_listing' %}?title={{ form.cleaned_data.title|urlencode }}&amp;category={{ form.cleaned_data.category|urlencode }}&amp;condition={{ form.cleaned_data.condition|urlencode }}&amp;price={{ result.suggestion|urlencode }}">以此价格填写发布表单</a>
+    {% else %}<p>仅有 {{ result.samples|length }} 笔符合条件的成交，本次无法给出参考价。</p>{% endif %}
+    {% if result.samples %}
+    <div class="table-wrap sample-table">
+      <table><thead><tr><th scope="col">样本商品</th><th scope="col">名称相似度</th><th scope="col">成交日期</th><th scope="col">成交价</th></tr></thead>
+        <tbody>{% for entry in result.samples %}<tr><td>{{ entry.title }}</td><td>{{ entry.similarity }}%</td><td>{{ entry.date|date:"Y-m-d" }}</td><td>¥{{ entry.price }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+</section>
+{% endblock %}
