@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -8,6 +9,7 @@ from django.utils import timezone
 from .models import Listing, Order
 from .services import reserve_listing
 from .tasks import expire_reservations
+from .throttles import MarketplaceThrottle
 
 
 class UpgradedApiTests(TestCase):
@@ -69,3 +71,16 @@ class UpgradedApiTests(TestCase):
         result = self.client.get("/api/v1/schema/", HTTP_ACCEPT="application/vnd.oai.openapi+json")
         self.assertEqual(result.status_code, 200)
         self.assertIn("/api/v1/listings/", result.json()["paths"])
+
+    def test_catalog_benchmark_keys_and_limit_are_demo_scoped(self):
+        url = "/api/v1/listings/"
+        first = {"HTTP_X_SHIJI_BENCH_RUN": "a" * 32}
+        second = {"HTTP_X_SHIJI_BENCH_RUN": "b" * 32}
+        with patch.dict(MarketplaceThrottle.THROTTLE_RATES, {"user": "1/min"}):
+            self.assertEqual(self.client.get(url).status_code, 200)
+            with self.settings(MARKET_BENCHMARK=True):
+                self.assertEqual(self.client.get(url, **first)["X-Shiji-Cache"], "miss")
+                self.assertEqual(self.client.get(url, **first)["X-Shiji-Cache"], "hit")
+                self.assertEqual(self.client.get(url, **second)["X-Shiji-Cache"], "miss")
+                self.assertEqual(self.client.get(url, HTTP_X_SHIJI_BENCH_RUN="invalid").status_code, 429)
+            self.assertEqual(self.client.get(url, **first).status_code, 429)

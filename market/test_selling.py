@@ -4,7 +4,8 @@ import tempfile
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile, TemporaryUploadedFile
 from django.core.management import call_command
 from django.test import Client, TestCase, override_settings
 
@@ -114,4 +115,31 @@ class SellingAgentTests(TestCase):
     @override_settings(DEMO_MODE=False)
     def test_ordinary_mode_cannot_request_demo_example(self):
         self.assertEqual(self.client.post("/sell/", {"mode": "example"}).status_code, 404)
+
+    def test_draft_creation_is_limited_per_account_and_get_stays_available(self):
+        url = "/api/v1/seller/drafts/"
+        payload = {"description": "出一副头戴式蓝牙耳机，成色良好。"}
+        for user in (self.user, self.other):
+            key = f"throttle_seller_draft_create_{user.pk}"
+            cache.delete(key)
+            self.addCleanup(cache.delete, key)
+        with patch("market.sell_agent.analyze_item", side_effect=lambda *_: self.draft_data.copy()) as model:
+            for _ in range(10):
+                self.assertEqual(self.client.post(url, payload).status_code, 201)
+            limited = self.client.post(url, payload)
+            self.assertEqual(limited.status_code, 429)
+            self.assertGreater(int(limited["Retry-After"]), 0)
+            self.assertEqual(model.call_count, 10)
+            with patch("market.api.model_ready", return_value=True):
+                self.assertEqual(self.client.get(url).status_code, 200)
+            self.client.force_login(self.other)
+            self.assertEqual(self.client.post(url, payload).status_code, 201)
+        self.assertEqual(self.user.selling_drafts.count(), 10)
+
+    def test_upload_temp_file_uses_system_temporary_directory(self):
+        with TemporaryUploadedFile("upload.jpg", "image/jpeg", 0, None) as upload:
+            temporary_path = Path(upload.temporary_file_path()).resolve()
+            self.assertEqual(temporary_path.parent, Path(tempfile.gettempdir()).resolve())
+            self.assertTrue(temporary_path.exists())
+        self.assertFalse(temporary_path.exists())
 

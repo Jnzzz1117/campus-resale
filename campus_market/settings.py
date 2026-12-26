@@ -92,7 +92,6 @@ X_FRAME_OPTIONS = "DENY"
 
 MEDIA_ROOT = BASE_DIR / "media"
 MEDIA_URL = "/media/"
-FILE_UPLOAD_TEMP_DIR = str(BASE_DIR)
 # Only the local demo launcher enables passwordless access to the two demo accounts.
 DEMO_MODE = DEBUG and os.environ.get("MARKET_DEMO") == "1"
 MARKET_USE_SPA = os.environ.get("MARKET_USE_SPA") == "1"
@@ -121,6 +120,8 @@ if REDIS_URL:
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_THROTTLE_CLASSES": ["market.throttles.MarketplaceThrottle"],
+    "DEFAULT_THROTTLE_RATES": {"user": "600/min", "seller_draft_create": "10/min"},
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }

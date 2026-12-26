@@ -10,7 +10,7 @@ from django.utils.cache import patch_cache_control
 from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema, extend_schema_view
 from redis.exceptions import RedisError
 from rest_framework import status, viewsets
-from rest_framework.decorators import action, api_view, parser_classes, permission_classes
+from rest_framework.decorators import action, api_view, parser_classes, permission_classes, throttle_classes
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -29,6 +29,7 @@ from .sell_model import model_ready
 from .sell_views import publish_draft
 from .services import (OrderConflict, add_order_note, change_order, create_market_listing,
                        reserve_listing, set_listing_visibility)
+from .throttles import DraftCreateThrottle, MarketplaceThrottle
 
 
 def valid(form):
@@ -62,6 +63,11 @@ class Listings(viewsets.GenericViewSet):
     def get_permissions(self):
         cls = AllowAny if self.action in {"list", "retrieve"} else IsAuthenticated
         return [cls()]
+
+    def get_throttles(self):
+        if self.action == "list" and catalog_benchmark_run(self.request):
+            return []
+        return super().get_throttles()
 
     def list(self, request):
         raw = request.query_params
@@ -250,9 +256,11 @@ def serialize_draft(draft):
 
 
 @extend_schema(methods=["GET"], operation_id="list_selling_drafts", responses=OpenApiTypes.OBJECT)
-@extend_schema(methods=["POST"], operation_id="create_selling_draft", request=DraftInput, responses={201: OpenApiTypes.OBJECT})
+@extend_schema(methods=["POST"], operation_id="create_selling_draft", request=DraftInput,
+               responses={201: OpenApiTypes.OBJECT, 429: OpenApiTypes.OBJECT})
 @api_view(["GET", "POST"])
 @parser_classes([JSONParser, FormParser, MultiPartParser])
+@throttle_classes([MarketplaceThrottle, DraftCreateThrottle])
 def drafts(request):
     if request.method == "GET":
         recent = request.user.selling_drafts.filter(listing__isnull=True).defer("image")[:8]
@@ -301,6 +309,7 @@ def draft_detail(request, pk: int):
 @extend_schema(responses=OpenApiTypes.OBJECT)
 @api_view(["GET"])
 @permission_classes([AllowAny])
+@throttle_classes([])
 def health(request):
     with connection.cursor() as cursor:
         cursor.execute("SELECT 1")
