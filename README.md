@@ -32,6 +32,7 @@ docker compose --profile model up -d --build --wait
 ```powershell
 docker compose --profile model ps
 docker compose logs --tail 30 worker beat
+docker compose exec -T web python manage.py test market --verbosity 2
 .\.venv\Scripts\python.exe ops/bench_catalog.py --workers 8 --requests 1000 --rounds 3
 ```
 
@@ -44,7 +45,9 @@ docker compose logs --tail 30 worker beat
 
 三轮中 Redis 组的 P95 均较低。第 3 轮 Redis 组 P99 为 113.83 ms，绕过缓存组为 83.05 ms。实验只测这一条固定查询及其列表处理路径，尾延迟的波动原因没有单独测定。见 [三轮明细](bench-results/catalog.json) 和 [旧版结果](bench-results/catalog-baseline.json)。
 
-Docker 和 MySQL 环境中通过了 34 项自动化测试。双浏览器实测中，第 47 笔模拟订单的两条留言经 WebSocket 到达对方页面。将该模拟订单设为超时后，Beat 调度 Worker 取消订单，商品恢复在售。原有交易数据经迁移校验保留。
+本机 Docker + MySQL 8.4.13 初次验收输出 `Found 34 test(s).`、`Creating test database for alias 'default' ('test_shiji')...` 和 `Ran 34 tests in 2.343s`、`OK`。测试使用独立 MySQL 测试库、进程内缓存及 Channels 层，避免清空正在使用的 Redis。测试保留经典版路由入口，并覆盖 DRF 接口。
+
+演示可在两个浏览器会话中验证订单留言能否实时送达。过期关单任务由 Beat 调度，Worker 取消过期订单并恢复商品在售。迁移工具会逐条比对旧库与新库记录。
 
 MySQL 使用生成列，在待交接或已完成时存储商品 ID，在取消时存储 NULL。唯一索引配合行锁、事务和版本号约束预订。公开列表缓存使用版本标记，Redis 一次读取版本与页面，写入成功后切换版本并让旧缓存自动过期。
 
