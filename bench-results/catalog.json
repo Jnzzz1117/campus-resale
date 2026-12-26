@@ -1,29 +1,137 @@
 {
+  "measured_at_utc": "2026-12-26T16:08:09.639353+00:00",
   "url": "http://127.0.0.1:8096/api/v1/listings/?category=electronics&sort=recent",
+  "machine": {
+    "os": "Windows-11-10.0.26200-SP0",
+    "cpu_model": "AMD Ryzen 7 8845H w/ Radeon 780M Graphics",
+    "physical_cores": 8,
+    "logical_cores": 16,
+    "memory_gib": 15.29
+  },
   "concurrency": 8,
-  "cases": {
+  "requests_per_case_per_round": 1000,
+  "rounds": [
+    {
+      "round": 1,
+      "cases": {
+        "cache_bypass": {
+          "requests": 1000,
+          "successful": 1000,
+          "elapsed_s": 8.323,
+          "qps": 120.14,
+          "p50_ms": 64.57,
+          "p95_ms": 80.72,
+          "p99_ms": 120.39,
+          "initial_cache_marker": "bypass",
+          "worker_warmup_requests": 8,
+          "outcomes": {
+            "bypass": 1000
+          },
+          "catalog_sql_queries": 4000
+        },
+        "redis_warm": {
+          "requests": 1000,
+          "successful": 1000,
+          "elapsed_s": 6.317,
+          "qps": 158.3,
+          "p50_ms": 49.09,
+          "p95_ms": 58.83,
+          "p99_ms": 101.74,
+          "initial_cache_marker": "miss",
+          "worker_warmup_requests": 8,
+          "outcomes": {
+            "hit": 1000
+          },
+          "catalog_sql_queries": 0
+        }
+      }
+    },
+    {
+      "round": 2,
+      "cases": {
+        "redis_warm": {
+          "requests": 1000,
+          "successful": 1000,
+          "elapsed_s": 6.271,
+          "qps": 159.46,
+          "p50_ms": 49.06,
+          "p95_ms": 57.47,
+          "p99_ms": 63.6,
+          "initial_cache_marker": "miss",
+          "worker_warmup_requests": 8,
+          "outcomes": {
+            "hit": 1000
+          },
+          "catalog_sql_queries": 0
+        },
+        "cache_bypass": {
+          "requests": 1000,
+          "successful": 1000,
+          "elapsed_s": 7.839,
+          "qps": 127.57,
+          "p50_ms": 61.19,
+          "p95_ms": 73.68,
+          "p99_ms": 111.06,
+          "initial_cache_marker": "bypass",
+          "worker_warmup_requests": 8,
+          "outcomes": {
+            "bypass": 1000
+          },
+          "catalog_sql_queries": 4000
+        }
+      }
+    },
+    {
+      "round": 3,
+      "cases": {
+        "cache_bypass": {
+          "requests": 1000,
+          "successful": 1000,
+          "elapsed_s": 7.678,
+          "qps": 130.24,
+          "p50_ms": 59.86,
+          "p95_ms": 72.86,
+          "p99_ms": 83.05,
+          "initial_cache_marker": "bypass",
+          "worker_warmup_requests": 8,
+          "outcomes": {
+            "bypass": 1000
+          },
+          "catalog_sql_queries": 4000
+        },
+        "redis_warm": {
+          "requests": 1000,
+          "successful": 1000,
+          "elapsed_s": 6.202,
+          "qps": 161.24,
+          "p50_ms": 47.84,
+          "p95_ms": 57.36,
+          "p99_ms": 113.83,
+          "initial_cache_marker": "miss",
+          "worker_warmup_requests": 8,
+          "outcomes": {
+            "hit": 1000
+          },
+          "catalog_sql_queries": 0
+        }
+      }
+    }
+  ],
+  "median": {
     "cache_bypass": {
-      "requests": 160,
-      "successful": 160,
-      "elapsed_s": 1.395,
-      "qps": 114.72,
-      "p50_ms": 67.79,
-      "p95_ms": 83.21,
-      "outcomes": {
-        "bypass": 160
-      },
-      "catalog_sql_queries": 640
+      "p50_ms": 61.19,
+      "p95_ms": 73.68,
+      "p99_ms": 111.06,
+      "qps": 127.57,
+      "successful": 1000,
+      "catalog_sql_queries": 4000
     },
     "redis_warm": {
-      "requests": 160,
-      "successful": 160,
-      "elapsed_s": 1.064,
-      "qps": 150.35,
-      "p50_ms": 48.78,
-      "p95_ms": 90.73,
-      "outcomes": {
-        "hit": 160
-      },
+      "p50_ms": 49.06,
+      "p95_ms": 57.47,
+      "p99_ms": 101.74,
+      "qps": 159.46,
+      "successful": 1000,
       "catalog_sql_queries": 0
     }
   }

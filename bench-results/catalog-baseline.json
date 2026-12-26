@@ -1,0 +1,30 @@
+{
+  "url": "http://127.0.0.1:8096/api/v1/listings/?category=electronics&sort=recent",
+  "concurrency": 8,
+  "cases": {
+    "cache_bypass": {
+      "requests": 160,
+      "successful": 160,
+      "elapsed_s": 1.395,
+      "qps": 114.72,
+      "p50_ms": 67.79,
+      "p95_ms": 83.21,
+      "outcomes": {
+        "bypass": 160
+      },
+      "catalog_sql_queries": 640
+    },
+    "redis_warm": {
+      "requests": 160,
+      "successful": 160,
+      "elapsed_s": 1.064,
+      "qps": 150.35,
+      "p50_ms": 48.78,
+      "p95_ms": 90.73,
+      "outcomes": {
+        "hit": 160
+      },
+      "catalog_sql_queries": 0
+    }
+  }
+}

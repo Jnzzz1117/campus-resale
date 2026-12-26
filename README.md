@@ -32,12 +32,17 @@ docker compose --profile model up -d --build --wait
 ```powershell
 docker compose --profile model ps
 docker compose logs --tail 30 worker beat
-py -3.13 ops/bench_catalog.py --workers 8 --requests 160
+.\.venv\Scripts\python.exe ops/bench_catalog.py --workers 8 --requests 1000 --rounds 3
 ```
 
-压测需要本地演示在 `.env` 中启用 `MARKET_BENCHMARK=1`。对同一查询分别绕过商品列表缓存、命中预热后的 Redis，输出请求成功数、吞吐量、P50、P95 和命中次数。结果记录在 `bench-results`。这些数字描述当前机器与样本规模下的商品查询。
+压测需在本地演示中开启 `MARKET_BENCHMARK`。每轮使用独立缓存键，正式计时前预热缓存及各工作线程的 HTTP 连接，并轮换两组的运行顺序。测试查询固定为「数码配件，最新发布」。下表是 8 并发、每组每轮 1,000 次请求、3 轮的各项指标中位数。宿主机为 Ryzen 7 8845H，8 核 16 线程，系统识别内存 15.29 GiB。
 
-原始本机实测针对数码配件列表，8 并发，每组 160 次请求，各成功 160 次。缓存命中时，列表处理路径内的 SQL 调用从 640 次降到 0 次，P50 从 67.79 毫秒降到 48.78 毫秒。原始数据见 [catalog.json](bench-results/catalog.json)。
+| 模式 | 成功/请求 | 列表路径 SQL 次数 | P50 (ms) | P95 (ms) | P99 (ms) | 成功请求/秒 |
+|---|---:|---:|---:|---:|---:|---:|
+| 绕过缓存 | 1,000/1,000 | 4,000 | 61.19 | 73.68 | 111.06 | 127.57 |
+| 预热 Redis | 1,000/1,000 | 0 | 49.06 | 57.47 | 101.74 | 159.46 |
+
+三轮中 Redis 组的 P95 均较低。第 3 轮 Redis 组 P99 为 113.83 ms，绕过缓存组为 83.05 ms。实验只测这一条固定查询及其列表处理路径，尾延迟的波动原因没有单独测定。见 [三轮明细](bench-results/catalog.json) 和 [旧版结果](bench-results/catalog-baseline.json)。
 
 Docker 和 MySQL 环境中通过了 34 项自动化测试。双浏览器实测中，第 47 笔模拟订单的两条留言经 WebSocket 到达对方页面。将该模拟订单设为超时后，Beat 调度 Worker 取消订单，商品恢复在售。原有交易数据经迁移校验保留。
 

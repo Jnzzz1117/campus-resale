@@ -20,7 +20,7 @@ from .api_serializers import (DraftInput, DraftReviewInput, ListingData, Listing
                               NoteData, NoteInput, OrderData, OrderPage, OrderSummary, PriceInput,
                               ReservationInput, TransitionInput, VisibilityInput)
 from .forms import ListingForm, PriceForm
-from .live import CATALOG_GENERATION, participating_orders
+from .live import CATALOG_GENERATION, catalog_benchmark_run, participating_orders
 from .models import Category, Condition, Listing, Order, OrderEvent
 from .pricing import PRICING_DAYS, PRICING_MIN, estimate_price
 from .sell_agent import demo_example, infer_demo, marketplace_checks, start_draft
@@ -81,6 +81,9 @@ class Listings(viewsets.GenericViewSet):
         if not no_cache:
             try:
                 token = repr((term, category, sort, page))
+                bench_run = catalog_benchmark_run(request)
+                if bench_run:
+                    token = repr((token, bench_run))
                 key = "catalog:v2:" + hashlib.sha256(token.encode()).hexdigest()
                 cached_pair = cache.get_many([CATALOG_GENERATION, key])
                 generation = cached_pair.get(CATALOG_GENERATION, "initial")
