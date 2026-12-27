@@ -157,6 +157,8 @@ SQLite 使用 IMMEDIATE 事务，写操作会排队。数据库唯一约束处�
 
 启用 Git 提交检查可运行 `python -m pre_commit install`。开发工具链实测见 [1.1 证据](docs/phase-1-1-toolchain.md)。
 
+现有 43 项用例的行覆盖率基线为 85.34%（1,676/1,964 行）。新增关键回归后，两个包的行覆盖率为 90.22%（1,863/2,065 行），门槛为 85%。见 [1.2 覆盖率证据](docs/phase-1-2-coverage.md)。
+
 ## 自动化测试
 
 ```powershell
