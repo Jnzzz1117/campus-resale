@@ -170,8 +170,9 @@ CELERY_TASK_IGNORE_RESULT = True
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_BEAT_SCHEDULE = {
+    "relay-outbox": {"task": "market.tasks.relay_outbox", "schedule": 5.0},
     "expire-reservations": {
         "task": "market.tasks.expire_reservations",
         "schedule": 60.0,
-    }
+    },
 }

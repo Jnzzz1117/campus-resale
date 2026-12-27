@@ -5,6 +5,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from .models import Order, Payment
+from .outbox import relay_once
 from .services import expire_order
 
 
@@ -18,3 +19,8 @@ def expire_reservations():
         .values_list("pk", flat=True)[:100]
     )
     return sum(expire_order(order_id, cutoff) for order_id in ids)
+
+
+@shared_task
+def relay_outbox():
+    return relay_once()

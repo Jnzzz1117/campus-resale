@@ -262,3 +262,14 @@ class DailyMetrics(models.Model):
     refund_count = models.PositiveIntegerField(default=0)
     refund_total = models.DecimalField(max_digits=18, decimal_places=2, default=0)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class OutboxDelivery(models.Model):
+    event = models.ForeignKey(OutboxEvent, on_delete=models.CASCADE, related_name="deliveries")
+    consumer = models.CharField(max_length=48)
+    delivered_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["event", "consumer"], name="outbox_one_delivery_per_consumer")
+        ]
