@@ -24,8 +24,7 @@ class Listing(models.Model):
         SOLD = "sold", "已售出"
         OFFLINE = "offline", "已下架"
 
-    seller = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
-                               related_name="listings")
+    seller = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="listings")
     title = models.CharField("商品名称", max_length=70)
     description = models.TextField("商品描述", max_length=800)
     category = models.CharField("分类", choices=Category.choices, max_length=16)
@@ -47,8 +46,9 @@ class Listing(models.Model):
         ]
         constraints = [
             models.CheckConstraint(condition=Q(price__gt=0), name="listing_price_positive"),
-            models.CheckConstraint(condition=Q(state__in=["on_sale", "reserved", "sold", "offline"]),
-                                   name="listing_valid_state"),
+            models.CheckConstraint(
+                condition=Q(state__in=["on_sale", "reserved", "sold", "offline"]), name="listing_valid_state"
+            ),
         ]
 
     def get_absolute_url(self):
@@ -62,15 +62,17 @@ class Order(models.Model):
         CANCELLED = "cancelled", "已取消"
 
     listing = models.ForeignKey(Listing, on_delete=models.PROTECT, related_name="orders")
-    buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
-                              related_name="purchases")
+    buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="purchases")
     agreed_price = models.DecimalField(max_digits=8, decimal_places=2)
     state = models.CharField(max_length=12, choices=State.choices, default=State.RESERVED)
     created_at = models.DateTimeField(auto_now_add=True)
     closed_at = models.DateTimeField(null=True, blank=True)
     active_listing_id = models.GeneratedField(
         expression=Case(When(state__in=["reserved", "completed"], then=F("listing_id")), default=None),
-        output_field=models.BigIntegerField(), db_persist=False, unique=True, null=True,
+        output_field=models.BigIntegerField(),
+        db_persist=False,
+        unique=True,
+        null=True,
     )
 
     class Meta:
@@ -79,8 +81,10 @@ class Order(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(agreed_price__gt=0), name="order_price_positive"),
             models.CheckConstraint(
-                condition=(Q(state="reserved", closed_at__isnull=True)
-                           | Q(state__in=["completed", "cancelled"], closed_at__isnull=False)),
+                condition=(
+                    Q(state="reserved", closed_at__isnull=True)
+                    | Q(state__in=["completed", "cancelled"], closed_at__isnull=False)
+                ),
                 name="order_state_matches_closed_at",
             ),
         ]
@@ -111,8 +115,9 @@ class OrderNote(models.Model):
 
 
 class SellingDraft(models.Model):
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
-                              related_name="selling_drafts")
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="selling_drafts"
+    )
     original = models.TextField(blank=True)
     image = models.BinaryField(default=bytes, editable=False)
     fields = models.JSONField(default=dict)
@@ -120,8 +125,9 @@ class SellingDraft(models.Model):
     engine = models.CharField(max_length=16)
     demo_samples = models.BooleanField(default=False)
     example = models.BooleanField(default=False)
-    listing = models.OneToOneField(Listing, null=True, blank=True, on_delete=models.PROTECT,
-                                   related_name="selling_draft")
+    listing = models.OneToOneField(
+        Listing, null=True, blank=True, on_delete=models.PROTECT, related_name="selling_draft"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

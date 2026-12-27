@@ -4,7 +4,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.core.paginator import Paginator
 from django.db import connection
-from django.db.models import Q, Prefetch
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404
 from django.utils.cache import patch_cache_control
 from drf_spectacular.utils import OpenApiParameter, OpenApiTypes, extend_schema, extend_schema_view
@@ -16,19 +16,38 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
-from .api_serializers import (DraftInput, DraftReviewInput, ListingData, ListingInput, ListingPage,
-                              NoteData, NoteInput, OrderData, OrderPage, OrderSummary, PriceInput,
-                              ReservationInput, TransitionInput, VisibilityInput)
+from .api_serializers import (
+    DraftInput,
+    DraftReviewInput,
+    ListingData,
+    ListingInput,
+    ListingPage,
+    NoteData,
+    NoteInput,
+    OrderData,
+    OrderPage,
+    OrderSummary,
+    PriceInput,
+    ReservationInput,
+    TransitionInput,
+    VisibilityInput,
+)
 from .forms import ListingForm, PriceForm
 from .live import CATALOG_GENERATION, catalog_benchmark_run, participating_orders
-from .models import Category, Condition, Listing, Order, OrderEvent
+from .models import Category, Condition, Listing, OrderEvent
 from .pricing import PRICING_DAYS, PRICING_MIN, estimate_price
 from .sell_agent import demo_example, infer_demo, marketplace_checks, start_draft
 from .sell_forms import SellInputForm, SellReviewForm
 from .sell_model import model_ready
 from .sell_views import publish_draft
-from .services import (OrderConflict, add_order_note, change_order, create_market_listing,
-                       reserve_listing, set_listing_visibility)
+from .services import (
+    OrderConflict,
+    add_order_note,
+    change_order,
+    create_market_listing,
+    reserve_listing,
+    set_listing_visibility,
+)
 from .throttles import DraftCreateThrottle, MarketplaceThrottle
 
 
@@ -46,13 +65,24 @@ def private(data, **kwargs):
 
 def paged(queryset, number, serializer, size=12):
     page = Paginator(queryset, size).get_page(number)
-    return {"count": page.paginator.count, "page": page.number, "pages": page.paginator.num_pages,
-            "results": list(serializer(page.object_list, many=True).data)}
+    return {
+        "count": page.paginator.count,
+        "page": page.number,
+        "pages": page.paginator.num_pages,
+        "results": list(serializer(page.object_list, many=True).data),
+    }
 
 
 @extend_schema_view(
-    list=extend_schema(responses=ListingPage, parameters=[OpenApiParameter("category", str), OpenApiParameter("q", str),
-                                   OpenApiParameter("sort", str), OpenApiParameter("page", int)]),
+    list=extend_schema(
+        responses=ListingPage,
+        parameters=[
+            OpenApiParameter("category", str),
+            OpenApiParameter("q", str),
+            OpenApiParameter("sort", str),
+            OpenApiParameter("page", int),
+        ],
+    ),
     create=extend_schema(request=ListingInput, responses={201: ListingData}),
 )
 class Listings(viewsets.GenericViewSet):
@@ -75,7 +105,9 @@ class Listings(viewsets.GenericViewSet):
         category = raw.get("category", "")
         category = category if category in Category.values else ""
         ordering = {
-            "low": ("price", "-pk"), "high": ("-price", "-pk"), "recent": ("-created_at", "-pk"),
+            "low": ("price", "-pk"),
+            "high": ("-price", "-pk"),
+            "recent": ("-created_at", "-pk"),
         }
         sort = raw.get("sort") if raw.get("sort") in ordering else "recent"
         page = raw.get("page", "1")[:8]
@@ -167,8 +199,12 @@ class Listings(viewsets.GenericViewSet):
         payload = VisibilityInput(data=request.data)
         payload.is_valid(raise_exception=True)
         values = payload.validated_data
-        if not set_listing_visibility(listing_id=item.pk, seller=request.user, version=values["version"],
-                                      show=values["action"] == "show"):
+        if not set_listing_visibility(
+            listing_id=item.pk,
+            seller=request.user,
+            version=values["version"],
+            show=values["action"] == "show",
+        ):
             return Response({"detail": "商品状态有变化，请刷新后重试。"}, status=409)
         item.refresh_from_db()
         return private(ListingData(item).data)
@@ -181,7 +217,9 @@ class Orders(viewsets.GenericViewSet):
     def visible(self, request):
         return participating_orders(request.user).select_related("listing", "listing__seller", "buyer")
 
-    @extend_schema(responses=OrderPage, parameters=[OpenApiParameter("role", str), OpenApiParameter("page", int)])
+    @extend_schema(
+        responses=OrderPage, parameters=[OpenApiParameter("role", str), OpenApiParameter("page", int)]
+    )
     def list(self, request):
         queryset = self.visible(request).exclude(listing__demo_key__startswith="historical-")
         if request.query_params.get("role") == "buy":
@@ -191,7 +229,9 @@ class Orders(viewsets.GenericViewSet):
         return private(paged(queryset, request.query_params.get("page"), OrderSummary))
 
     def retrieve(self, request, pk=None):
-        queryset = self.visible(request).prefetch_related(Prefetch("events", queryset=OrderEvent.objects.select_related("actor")))
+        queryset = self.visible(request).prefetch_related(
+            Prefetch("events", queryset=OrderEvent.objects.select_related("actor"))
+        )
         return private(OrderData(get_object_or_404(queryset, pk=pk)).data)
 
     @extend_schema(request=TransitionInput, responses=OrderSummary)
@@ -228,11 +268,16 @@ class Orders(viewsets.GenericViewSet):
 @permission_classes([AllowAny])
 def session(request):
     user = request.user
-    return private({
-        "user": {"id": user.pk, "name": user.username} if user.is_authenticated else None,
-        "demo": settings.DEMO_MODE, "categories": dict(Category.choices), "conditions": dict(Condition.choices),
-        "order_hours": settings.ORDER_TTL_HOURS, "model": settings.SELL_MODEL_NAME,
-    })
+    return private(
+        {
+            "user": {"id": user.pk, "name": user.username} if user.is_authenticated else None,
+            "demo": settings.DEMO_MODE,
+            "categories": dict(Category.choices),
+            "conditions": dict(Condition.choices),
+            "order_hours": settings.ORDER_TTL_HOURS,
+            "model": settings.SELL_MODEL_NAME,
+        }
+    )
 
 
 @extend_schema(parameters=[PriceInput], responses=OpenApiTypes.OBJECT)
@@ -240,8 +285,12 @@ def session(request):
 @permission_classes([AllowAny])
 def pricing(request):
     data = valid(PriceForm(request.query_params))
-    result = estimate_price(title=data["title"], category=data["category"], condition=data["condition"],
-                            demo=data["sample"] == "demo")
+    result = estimate_price(
+        title=data["title"],
+        category=data["category"],
+        condition=data["condition"],
+        demo=data["sample"] == "demo",
+    )
     quote = result["suggestion"]
     result["suggestion"] = f"{quote:.2f}" if quote is not None else None
     result["samples"] = [{**r, "price": f"{r['price']:.2f}"} for r in result["samples"]]
@@ -250,22 +299,39 @@ def pricing(request):
 
 
 def serialize_draft(draft):
-    return {"id": draft.pk, "fields": draft.fields, "analysis": draft.analysis, "engine": draft.engine,
-            "demo_samples": draft.demo_samples, "original": draft.original,
-            "photo": f"/sell/{draft.pk}/photo/" if draft.image else None, "listing": draft.listing_id}
+    return {
+        "id": draft.pk,
+        "fields": draft.fields,
+        "analysis": draft.analysis,
+        "engine": draft.engine,
+        "demo_samples": draft.demo_samples,
+        "original": draft.original,
+        "photo": f"/sell/{draft.pk}/photo/" if draft.image else None,
+        "listing": draft.listing_id,
+    }
 
 
 @extend_schema(methods=["GET"], operation_id="list_selling_drafts", responses=OpenApiTypes.OBJECT)
-@extend_schema(methods=["POST"], operation_id="create_selling_draft", request=DraftInput,
-               responses={201: OpenApiTypes.OBJECT, 429: OpenApiTypes.OBJECT})
+@extend_schema(
+    methods=["POST"],
+    operation_id="create_selling_draft",
+    request=DraftInput,
+    responses={201: OpenApiTypes.OBJECT, 429: OpenApiTypes.OBJECT},
+)
 @api_view(["GET", "POST"])
 @parser_classes([JSONParser, FormParser, MultiPartParser])
 @throttle_classes([MarketplaceThrottle, DraftCreateThrottle])
 def drafts(request):
     if request.method == "GET":
         recent = request.user.selling_drafts.filter(listing__isnull=True).defer("image")[:8]
-        return private({"model_ready": model_ready(), "drafts": [
-            {"id": d.pk, "title": d.fields.get("title", ""), "created": d.created_at} for d in recent]})
+        return private(
+            {
+                "model_ready": model_ready(),
+                "drafts": [
+                    {"id": d.pk, "title": d.fields.get("title", ""), "created": d.created_at} for d in recent
+                ],
+            }
+        )
     example = request.data.get("mode") == "example"
     if example:
         if not settings.DEMO_MODE:
@@ -282,7 +348,12 @@ def drafts(request):
 
 
 @extend_schema(methods=["GET"], operation_id="get_selling_draft", responses=OpenApiTypes.OBJECT)
-@extend_schema(methods=["POST"], operation_id="review_selling_draft", request=DraftReviewInput, responses=OpenApiTypes.OBJECT)
+@extend_schema(
+    methods=["POST"],
+    operation_id="review_selling_draft",
+    request=DraftReviewInput,
+    responses=OpenApiTypes.OBJECT,
+)
 @api_view(["GET", "POST"])
 def draft_detail(request, pk: int):
     draft = get_object_or_404(request.user.selling_drafts, pk=pk)
@@ -318,5 +389,11 @@ def health(request):
         redis_ok = bool(settings.REDIS_URL and cache.get("health:ping") == "ok")
     except (RedisError, OSError):
         redis_ok = False
-    return Response({"status": "ok", "database": connection.vendor,
-                     "cache": "redis" if redis_ok else "local-or-unavailable", "realtime": "websocket"})
+    return Response(
+        {
+            "status": "ok",
+            "database": connection.vendor,
+            "cache": "redis" if redis_ok else "local-or-unavailable",
+            "realtime": "websocket",
+        }
+    )

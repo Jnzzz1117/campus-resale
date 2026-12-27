@@ -1,15 +1,16 @@
 """Local-only demo launcher. Running twice opens the same site."""
+
 import os
 import sys
-import time
 import threading
+import time
 import webbrowser
 from pathlib import Path
 from urllib.error import URLError
-from urllib.request import build_opener, ProxyHandler
+from urllib.request import ProxyHandler, build_opener
 
-from django.core.management import call_command, execute_from_command_line
 import django
+from django.core.management import call_command, execute_from_command_line
 
 from run_model import start_local_model
 

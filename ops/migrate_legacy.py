@@ -1,4 +1,5 @@
 """Copy an existing SQLite database into an empty Compose MySQL database."""
+
 import argparse
 import json
 import os
@@ -11,13 +12,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXPORT = ("auth.user", "auth.group", "market")
-MODELS = ("auth.user", "auth.group", "market.listing", "market.order",
-          "market.ordernote", "market.orderevent", "market.sellingdraft")
+MODELS = (
+    "auth.user",
+    "auth.group",
+    "market.listing",
+    "market.order",
+    "market.ordernote",
+    "market.orderevent",
+    "market.sellingdraft",
+)
 
 
 def manage(env, *args):
-    subprocess.run([sys.executable, "-B", "manage.py", *args],
-                   cwd=ROOT, env=env, check=True)
+    subprocess.run([sys.executable, "-B", "manage.py", *args], cwd=ROOT, env=env, check=True)
 
 
 def dotenv():
@@ -50,8 +57,14 @@ def migrate(source):
         src.close()
 
     old = {**os.environ, "MARKET_DB_ENGINE": "sqlite", "MARKET_DB_PATH": str(clone), "MARKET_REDIS_URL": ""}
-    new = {**os.environ, **dotenv(), "MARKET_DB_ENGINE": "mysql",
-           "MYSQL_HOST": "127.0.0.1", "MYSQL_PORT": "3309", "MARKET_REDIS_URL": ""}
+    new = {
+        **os.environ,
+        **dotenv(),
+        "MARKET_DB_ENGINE": "mysql",
+        "MYSQL_HOST": "127.0.0.1",
+        "MYSQL_PORT": "3309",
+        "MARKET_REDIS_URL": "",
+    }
     manage(old, "migrate", "--noinput", "--verbosity", "0")
     manage(new, "migrate", "--noinput", "--verbosity", "0")
     existing = dump(new, directory / "mysql-before.json")
@@ -67,8 +80,12 @@ def migrate(source):
         changed = sum(expected[key] != loaded[key] for key in expected.keys() & loaded.keys())
         raise SystemExit(f"Data verification failed: {missing} missing, {extra} extra, {changed} changed.")
     counts = Counter(model for model, pk in expected)
-    result = {"source": "SQLite", "target": "MySQL", "verified_equal": True,
-              "counts": {name: counts[name] for name in MODELS}}
+    result = {
+        "source": "SQLite",
+        "target": "MySQL",
+        "verified_equal": True,
+        "counts": {name: counts[name] for name in MODELS},
+    }
     (directory / "verified.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False))
 

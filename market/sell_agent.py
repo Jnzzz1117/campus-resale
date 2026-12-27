@@ -1,4 +1,5 @@
 """Plan a listing, run read-only marketplace tools, and prepare a reviewable draft."""
+
 import re
 import unicodedata
 from io import BytesIO
@@ -14,11 +15,16 @@ from .pricing import PRICING_MIN, estimate_price
 from .sell_model import ModelUnavailable, analyze_item, choose_marketplace_tools
 
 ITEM_HINTS = (
-    ("羽毛球拍", Category.SPORTS), ("篮球", Category.SPORTS),
-    ("耳机", Category.ELECTRONICS), ("键盘", Category.ELECTRONICS),
-    ("相机", Category.ELECTRONICS), ("鼠标", Category.ELECTRONICS),
-    ("台灯", Category.DORM), ("帆布包", Category.DORM),
-    ("教材", Category.BOOKS), ("笔记本", Category.BOOKS),
+    ("羽毛球拍", Category.SPORTS),
+    ("篮球", Category.SPORTS),
+    ("耳机", Category.ELECTRONICS),
+    ("键盘", Category.ELECTRONICS),
+    ("相机", Category.ELECTRONICS),
+    ("鼠标", Category.ELECTRONICS),
+    ("台灯", Category.DORM),
+    ("帆布包", Category.DORM),
+    ("教材", Category.BOOKS),
+    ("笔记本", Category.BOOKS),
 )
 CONDITION_HINTS = (
     (r"有.{0,6}(?:划痕|使用痕迹)|明显磨损|有瑕疵|七成新", Condition.FAIR),
@@ -43,7 +49,8 @@ def normal_title(value):
 
 def duplicate_listings(owner, title, category):
     products = owner.listings.filter(
-        state__in=[Listing.State.ON_SALE, Listing.State.RESERVED], category=category,
+        state__in=[Listing.State.ON_SALE, Listing.State.RESERVED],
+        category=category,
     ).values_list("pk", "title")
     normalized = normal_title(title)
     return [pk for pk, other_title in products[:200] if normal_title(other_title) == normalized]
@@ -68,13 +75,24 @@ def offline_fields(description):
         match = re.search(r"[\u4e00-\u9fff]{0,8}" + keyword, description)
         if match:
             # Common longer names help the existing comparable-sale search.
-            known_name = next((name for name in ("头戴式蓝牙耳机", "轻量羽毛球拍", "橘色蘑菇台灯",
-                             "机械键盘", "高等数学教材") if name in match[0]), keyword)
+            known_name = next(
+                (
+                    name
+                    for name in ("头戴式蓝牙耳机", "轻量羽毛球拍", "橘色蘑菇台灯", "机械键盘", "高等数学教材")
+                    if name in match[0]
+                ),
+                keyword,
+            )
             title, category = known_name, possible_category
             break
     condition = stated_condition(description)
-    return {"title": title, "category": category, "condition": condition,
-            "description": description[:800], "next_step": "compare" if all((title, category, condition)) else "ask"}
+    return {
+        "title": title,
+        "category": category,
+        "condition": condition,
+        "description": description[:800],
+        "next_step": "compare" if all((title, category, condition)) else "ask",
+    }
 
 
 class MarketplaceToolUnavailable(ModelUnavailable):
@@ -83,20 +101,26 @@ class MarketplaceToolUnavailable(ModelUnavailable):
 
 def check_draft_policy(fields, original):
     return contains_restricted_offer("", original) or contains_restricted_offer(
-        fields["title"], fields["description"],
+        fields["title"],
+        fields["description"],
     )
 
 
 def comparable_sales(fields, demo):
-    return estimate_price(title=fields["title"], category=fields["category"],
-                          condition=fields["condition"], demo=demo)
+    return estimate_price(
+        title=fields["title"], category=fields["category"], condition=fields["condition"], demo=demo
+    )
 
 
 def draft_tool_results(owner, fields, demo, original):
     results = {}
     can_check_duplicate = bool(fields["title"] and fields["category"])
-    can_compare = (can_check_duplicate and fields["condition"] and fields["next_step"] == "compare"
-                   and not check_draft_policy(fields, original))
+    can_compare = (
+        can_check_duplicate
+        and fields["condition"]
+        and fields["next_step"] == "compare"
+        and not check_draft_policy(fields, original)
+    )
 
     def run_tool(name):
         try:
@@ -104,8 +128,10 @@ def draft_tool_results(owner, fields, demo, original):
                 return {"review_needed": check_draft_policy(fields, original)}
             if name == "search_similar_sales":
                 quote = results[name] = comparable_sales(fields, demo)
-                return {"matched": len(quote["samples"]),
-                        "suggestion": str(quote["suggestion"]) if quote["suggestion"] is not None else None}
+                return {
+                    "matched": len(quote["samples"]),
+                    "suggestion": str(quote["suggestion"]) if quote["suggestion"] is not None else None,
+                }
             results[name] = duplicate_listings(owner, fields["title"], fields["category"])
             return {"duplicates": len(results[name])}
         except (DatabaseError, OSError) as exc:
@@ -126,32 +152,57 @@ def marketplace_checks(owner, fields, demo, plan="compare", *, original="", tool
     category = fields["category"]
     condition = fields["condition"]
     review_needed = check_draft_policy(fields, original)
-    missing = [label for value, label in ((title, "商品名称"), (category, "分类"), (condition, "成色")) if not value]
-    result = {"samples": [], "candidates": 0, "suggestion": "", "duplicates": [],
-              "review_needed": review_needed, "missing": missing, "events": []}
-    result["events"].append({
-        "name": "发布规则检查",
-        "detail": "发现需修改或人工复核的描述。" if review_needed else "通过基础关键词检查，请核对描述。",
-    })
+    missing = [
+        label for value, label in ((title, "商品名称"), (category, "分类"), (condition, "成色")) if not value
+    ]
+    result = {
+        "samples": [],
+        "candidates": 0,
+        "suggestion": "",
+        "duplicates": [],
+        "review_needed": review_needed,
+        "missing": missing,
+        "events": [],
+    }
+    result["events"].append(
+        {
+            "name": "发布规则检查",
+            "detail": "发现需修改或人工复核的描述。" if review_needed else "通过基础关键词检查，请核对描述。",
+        }
+    )
     if plan == "ask" or missing:
         result["events"].append({"name": "补全资料", "detail": "确认品名、分类和成色后，再检索成交。"})
     elif not review_needed and (tool_results is None or "search_similar_sales" in tool_results):
-        retrieved = comparable_sales(fields, demo) if tool_results is None else tool_results["search_similar_sales"]
+        retrieved = (
+            comparable_sales(fields, demo) if tool_results is None else tool_results["search_similar_sales"]
+        )
         suggestion = retrieved["suggestion"]
         result.update(
             candidates=retrieved["candidates"],
             suggestion=f"{suggestion:.2f}" if suggestion is not None else "",
-            samples=[{**entry, "price": f"{entry['price']:.2f}", "date": entry["date"].date().isoformat()}
-                     for entry in retrieved["samples"]],
+            samples=[
+                {**entry, "price": f"{entry['price']:.2f}", "date": entry["date"].date().isoformat()}
+                for entry in retrieved["samples"]
+            ],
         )
         count = len(result["samples"])
-        detail = f"匹配 {count} 笔成交，计算中位数。" if suggestion is not None else (
-            f"找到 {count} 笔，少于 {PRICING_MIN} 笔，等待卖家填写价格。")
+        detail = (
+            f"匹配 {count} 笔成交，计算中位数。"
+            if suggestion is not None
+            else (f"找到 {count} 笔，少于 {PRICING_MIN} 笔，等待卖家填写价格。")
+        )
         result["events"].append({"name": "检索相似成交", "detail": detail})
     if title and category and (tool_results is None or "check_duplicate" in tool_results):
-        result["duplicates"] = (duplicate_listings(owner, title, category) if tool_results is None
-                                else tool_results["check_duplicate"])
-        detail = f"本账号有 {len(result['duplicates'])} 件同名在售或预订商品。" if result["duplicates"] else "本账号没有同名在售或预订商品。"
+        result["duplicates"] = (
+            duplicate_listings(owner, title, category)
+            if tool_results is None
+            else tool_results["check_duplicate"]
+        )
+        detail = (
+            f"本账号有 {len(result['duplicates'])} 件同名在售或预订商品。"
+            if result["duplicates"]
+            else "本账号没有同名在售或预订商品。"
+        )
         result["events"].append({"name": "检查重复发布", "detail": detail})
     return result
 
@@ -178,15 +229,21 @@ def start_draft(owner, description, photo, demo, example=False):
             mode = "fallback"
             detail = "工具流程暂未完成，保留已识别字段，等待卖家核对。"
     timing = round((perf_counter() - start) * 1000)
-    result = marketplace_checks(owner, fields, demo, plan=fields.pop("next_step"),
-                                original=description, tool_results=tool_results)
+    result = marketplace_checks(
+        owner, fields, demo, plan=fields.pop("next_step"), original=description, tool_results=tool_results
+    )
     result["events"].insert(0, {"name": "识别商品", "detail": detail, "ms": timing})
     if used:
         result["tool_calls"] = used
         result["events"].insert(1, {"name": "多轮工具调用", "detail": " → ".join(used)})
     return owner.selling_drafts.create(
-        original=description, image=photo or b"", fields=fields, analysis=result,
-        engine=mode, demo_samples=demo, example=example,
+        original=description,
+        image=photo or b"",
+        fields=fields,
+        analysis=result,
+        engine=mode,
+        demo_samples=demo,
+        example=example,
     )
 
 

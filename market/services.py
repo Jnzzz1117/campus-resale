@@ -29,7 +29,8 @@ def reserve_listing(*, listing_id, buyer, version):
     if existing:
         return existing, False
     updated = Listing.objects.filter(pk=listing_id, state=Listing.State.ON_SALE, version=version).update(
-        state=Listing.State.RESERVED, version=F("version") + 1,
+        state=Listing.State.RESERVED,
+        version=F("version") + 1,
     )
     if not updated:
         raise OrderConflict("商品信息或状态已变化，请核对最新信息。")
@@ -69,7 +70,8 @@ def change_order(*, order_id, actor, action):
 
 def _close_order(order, actor, order_state, listing_state, *, automated=False):
     updated = Listing.objects.filter(
-        pk=order.listing_id, state=Listing.State.RESERVED,
+        pk=order.listing_id,
+        state=Listing.State.RESERVED,
     ).update(state=listing_state, version=F("version") + 1)
     if not updated:
         raise OrderConflict("商品状态已经变化，请重新打开订单。")
@@ -112,7 +114,8 @@ def set_listing_visibility(*, listing_id, seller, version, show):
     old = Listing.State.OFFLINE if show else Listing.State.ON_SALE
     new = Listing.State.ON_SALE if show else Listing.State.OFFLINE
     changed = Listing.objects.filter(pk=listing_id, seller=seller, state=old, version=version).update(
-        state=new, version=F("version") + 1,
+        state=new,
+        version=F("version") + 1,
     )
     if changed:
         invalidate_catalog()

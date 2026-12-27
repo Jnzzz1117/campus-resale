@@ -1,4 +1,5 @@
 """Loopback-only JSON interface to the local vision model."""
+
 import base64
 import json
 from time import perf_counter
@@ -65,16 +66,25 @@ def analyze_item(description, image=None):
     if image:
         payload = base64.b64encode(image).decode("ascii")
         content.append({"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + payload}})
-    body = json.dumps({
-        "model": settings.SELL_MODEL_NAME,
-        "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": content}],
-        "max_tokens": 360,
-        "temperature": 0,
-        "chat_template_kwargs": {"enable_thinking": False},
-        "response_format": {"type": "json_schema", "json_schema": {"name": "listing_draft", "schema": SCHEMA}},
-    }, ensure_ascii=False).encode("utf-8")
-    req = Request(settings.SELL_MODEL_ORIGIN + "/v1/chat/completions", data=body,
-                  headers={"Content-Type": "application/json"})
+    body = json.dumps(
+        {
+            "model": settings.SELL_MODEL_NAME,
+            "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": content}],
+            "max_tokens": 360,
+            "temperature": 0,
+            "chat_template_kwargs": {"enable_thinking": False},
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "listing_draft", "schema": SCHEMA},
+            },
+        },
+        ensure_ascii=False,
+    ).encode("utf-8")
+    req = Request(
+        settings.SELL_MODEL_ORIGIN + "/v1/chat/completions",
+        data=body,
+        headers={"Content-Type": "application/json"},
+    )
     try:
         response = _read_json(req, settings.SELL_MODEL_TIMEOUT)
         choice = response["choices"][0]
@@ -96,16 +106,23 @@ def analyze_item(description, image=None):
 
 def choose_marketplace_tools(context, permitted, run_tool):
     tools = [
-        {"type": "function", "function": {
-            "name": name, "description": description,
-            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
-        }}
+        {
+            "type": "function",
+            "function": {
+                "name": name,
+                "description": description,
+                "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+            },
+        }
         for name, description in TOOL_DESCRIPTIONS.items()
         if name in permitted
     ]
     messages = [
         {"role": "system", "content": TOOL_INSTRUCTIONS},
-        {"role": "user", "content": "现有草稿：" + ", ".join(f"{key}={value}" for key, value in context.items())},
+        {
+            "role": "user",
+            "content": "现有草稿：" + ", ".join(f"{key}={value}" for key, value in context.items()),
+        },
     ]
     deadline = perf_counter() + TOOL_TIMEOUT_SECONDS
     called = []
@@ -114,13 +131,24 @@ def choose_marketplace_tools(context, permitted, run_tool):
         timeout = deadline - perf_counter()
         if timeout <= 0:
             raise ModelUnavailable("Tool dialog timed out")
-        data = json.dumps({
-            "model": settings.SELL_MODEL_NAME, "messages": messages, "tools": tools,
-            "tool_choice": "required", "parallel_tool_calls": False, "max_tokens": 128,
-            "temperature": 0, "chat_template_kwargs": {"enable_thinking": False},
-        }, ensure_ascii=False).encode("utf-8")
-        request = Request(settings.SELL_MODEL_ORIGIN + "/v1/chat/completions", data=data,
-                          headers={"Content-Type": "application/json"})
+        data = json.dumps(
+            {
+                "model": settings.SELL_MODEL_NAME,
+                "messages": messages,
+                "tools": tools,
+                "tool_choice": "required",
+                "parallel_tool_calls": False,
+                "max_tokens": 128,
+                "temperature": 0,
+                "chat_template_kwargs": {"enable_thinking": False},
+            },
+            ensure_ascii=False,
+        ).encode("utf-8")
+        request = Request(
+            settings.SELL_MODEL_ORIGIN + "/v1/chat/completions",
+            data=data,
+            headers={"Content-Type": "application/json"},
+        )
         try:
             choice = _read_json(request, timeout)["choices"][0]
             message = choice["message"]
@@ -130,9 +158,15 @@ def choose_marketplace_tools(context, permitted, run_tool):
             call = calls[0]
             name = call["function"]["name"]
             call_id = call["id"]
-            if (call["type"] != "function" or name not in permitted or name in called
-                    or not isinstance(call_id, str) or not call_id or call_id in seen_ids
-                    or json.loads(call["function"]["arguments"]) != {}):
+            if (
+                call["type"] != "function"
+                or name not in permitted
+                or name in called
+                or not isinstance(call_id, str)
+                or not call_id
+                or call_id in seen_ids
+                or json.loads(call["function"]["arguments"]) != {}
+            ):
                 raise ValueError("Invalid marketplace tool call")
         except (URLError, OSError, KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
             raise ModelUnavailable from exc
@@ -141,9 +175,16 @@ def choose_marketplace_tools(context, permitted, run_tool):
         result = run_tool(name)
         called.append(name)
         seen_ids.add(call_id)
-        messages.extend([
-            {"role": "assistant", "content": "", "tool_calls": [call]},
-            {"role": "tool", "tool_call_id": call_id,
-             "content": json.dumps({"checked": name, "ok": True, "result": result}, ensure_ascii=False)},
-        ])
+        messages.extend(
+            [
+                {"role": "assistant", "content": "", "tool_calls": [call]},
+                {
+                    "role": "tool",
+                    "tool_call_id": call_id,
+                    "content": json.dumps(
+                        {"checked": name, "ok": True, "result": result}, ensure_ascii=False
+                    ),
+                },
+            ]
+        )
     return called

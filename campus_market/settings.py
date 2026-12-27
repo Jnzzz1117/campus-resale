@@ -38,23 +38,29 @@ MIDDLEWARE = [
 ROOT_URLCONF = "campus_market.urls"
 WSGI_APPLICATION = "campus_market.wsgi.application"
 ASGI_APPLICATION = "campus_market.asgi.application"
-TEMPLATES = [{
-    "BACKEND": "django.template.backends.django.DjangoTemplates",
-    "DIRS": [BASE_DIR / "templates"],
-    "APP_DIRS": True,
-    "OPTIONS": {"context_processors": [
-        "django.template.context_processors.request",
-        "django.contrib.auth.context_processors.auth",
-        "django.contrib.messages.context_processors.messages",
-    ]},
-}]
-DATABASES = {"default": {
-    "ENGINE": "django.db.backends.sqlite3",
-    "NAME": os.environ.get("MARKET_DB_PATH", str(BASE_DIR / "db.sqlite3")),
-    "OPTIONS": {"timeout": 10, "transaction_mode": "IMMEDIATE"},
-    # Separate on-disk connections model SQLite's locking during the threaded tests.
-    "TEST": {"NAME": str(BASE_DIR / f".test-{os.getpid()}.sqlite3")},
-}}
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ]
+        },
+    }
+]
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": os.environ.get("MARKET_DB_PATH", str(BASE_DIR / "db.sqlite3")),
+        "OPTIONS": {"timeout": 10, "transaction_mode": "IMMEDIATE"},
+        # Separate on-disk connections model SQLite's locking during the threaded tests.
+        "TEST": {"NAME": str(BASE_DIR / f".test-{os.getpid()}.sqlite3")},
+    }
+}
 if os.environ.get("MARKET_DB_ENGINE") == "mysql":
     DATABASES["default"] = {
         "ENGINE": "django.db.backends.mysql",
@@ -66,13 +72,15 @@ if os.environ.get("MARKET_DB_ENGINE") == "mysql":
         "OPTIONS": {"charset": "utf8mb4", "init_command": "SET sql_mode='STRICT_TRANS_TABLES'"},
         "CONN_MAX_AGE": 0,
     }
-AUTH_PASSWORD_VALIDATORS = [{"NAME": "django.contrib.auth.password_validation." + validator}
-                            for validator in [
-                                "UserAttributeSimilarityValidator",
-                                "MinimumLengthValidator",
-                                "CommonPasswordValidator",
-                                "NumericPasswordValidator",
-                            ]]
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation." + validator}
+    for validator in [
+        "UserAttributeSimilarityValidator",
+        "MinimumLengthValidator",
+        "CommonPasswordValidator",
+        "NumericPasswordValidator",
+    ]
+]
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "catalog"
 LOGOUT_REDIRECT_URL = "catalog"
@@ -105,13 +113,14 @@ SELL_MODEL_TIMEOUT = 60
 SELL_TOOL_CALLING = os.environ.get("SELL_TOOL_CALLING") == "1"
 
 REDIS_URL = os.environ.get("MARKET_REDIS_URL", "")
-CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-                      "LOCATION": "shiji-local"}}
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "shiji-local"}}
 CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
 if REDIS_URL:
     CACHES["default"] = {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": REDIS_URL,
-        "KEY_PREFIX": "shiji", "OPTIONS": {"socket_connect_timeout": 0.35, "socket_timeout": 0.5},
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
+        "KEY_PREFIX": "shiji",
+        "OPTIONS": {"socket_connect_timeout": 0.35, "socket_timeout": 0.5},
     }
     CHANNEL_LAYERS["default"] = {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
@@ -127,9 +136,16 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
 SPECTACULAR_SETTINGS = {
-    "TITLE": "拾集 API", "VERSION": "1.0.0", "SERVE_INCLUDE_SCHEMA": False,
+    "TITLE": "拾集 API",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
     "ENUM_NAME_OVERRIDES": {
-        "ListingStateEnum": [("on_sale", "在售"), ("reserved", "已预订"), ("sold", "已售出"), ("offline", "已下架")],
+        "ListingStateEnum": [
+            ("on_sale", "在售"),
+            ("reserved", "已预订"),
+            ("sold", "已售出"),
+            ("offline", "已下架"),
+        ],
         "OrderStateEnum": [("reserved", "待交接"), ("completed", "已完成"), ("cancelled", "已取消")],
     },
 }

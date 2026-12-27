@@ -1,4 +1,5 @@
 """Repeatable loopback benchmark for Redis on the public catalog API."""
+
 import argparse
 import http.client
 import json
@@ -22,8 +23,13 @@ METRICS = ("p50_ms", "p95_ms", "p99_ms", "qps", "successful", "catalog_sql_queri
 
 
 def machine_info():
-    info = {"os": platform.platform(), "cpu_model": platform.processor() or None,
-            "physical_cores": None, "logical_cores": os.cpu_count(), "memory_gib": None}
+    info = {
+        "os": platform.platform(),
+        "cpu_model": platform.processor() or None,
+        "physical_cores": None,
+        "logical_cores": os.cpu_count(),
+        "memory_gib": None,
+    }
     if platform.system() == "Windows":
         command = """
         $cpus = @(Get-CimInstance Win32_Processor -ErrorAction Stop)
@@ -38,7 +44,8 @@ def machine_info():
         try:
             output = subprocess.check_output(
                 ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command],
-                text=True, timeout=20,
+                text=True,
+                timeout=20,
             )
             info.update(json.loads(output))
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
@@ -53,8 +60,11 @@ def catalog_request(client, path, headers):
     data = json.loads(response.read())
     if response.status != 200 or not isinstance(data, dict) or not isinstance(data.get("results"), list):
         raise ValueError(f"Invalid benchmark response: HTTP {response.status}")
-    return ((time.perf_counter() - started) * 1000, response.getheader("X-Shiji-Cache"),
-            int(response.getheader("X-Shiji-Catalog-Queries")))
+    return (
+        (time.perf_counter() - started) * 1000,
+        response.getheader("X-Shiji-Cache"),
+        int(response.getheader("X-Shiji-Catalog-Queries")),
+    )
 
 
 def run_load(origin, workers, total, bypass):
@@ -107,11 +117,15 @@ def run_load(origin, workers, total, bypass):
         return round(timings[math.ceil(len(timings) * probability) - 1], 2) if timings else None
 
     return {
-        "requests": total, "successful": len(timings), "elapsed_s": round(elapsed, 3),
+        "requests": total,
+        "successful": len(timings),
+        "elapsed_s": round(elapsed, 3),
         "qps": round(len(timings) / elapsed, 2),
         "p50_ms": round(statistics.median(timings), 2) if timings else None,
-        "p95_ms": percentile(0.95), "p99_ms": percentile(0.99),
-        "initial_cache_marker": cold_marker, "worker_warmup_requests": workers,
+        "p95_ms": percentile(0.95),
+        "p99_ms": percentile(0.99),
+        "initial_cache_marker": cold_marker,
+        "worker_warmup_requests": workers,
         "outcomes": dict(Counter(mark or "unreported" for _, mark, _ in results)),
         "catalog_sql_queries": sum(count for _, _, count in results),
     }
@@ -126,8 +140,14 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("bench-results/catalog.json"))
     args = parser.parse_args()
     origin = urlsplit(args.url)
-    if (origin.scheme != "http" or origin.hostname not in {"localhost", "127.0.0.1", "::1"}
-            or origin.path not in {"", "/"} or origin.query or origin.fragment or origin.username is not None):
+    if (
+        origin.scheme != "http"
+        or origin.hostname not in {"localhost", "127.0.0.1", "::1"}
+        or origin.path not in {"", "/"}
+        or origin.query
+        or origin.fragment
+        or origin.username is not None
+    ):
         parser.error("Use the local web service URL.")
     if not (1 <= args.workers <= 32 and max(10, args.workers) <= args.requests <= 3000):
         parser.error("Use 1–32 workers and 10–3000 requests per group, at least one per worker.")
@@ -136,12 +156,17 @@ def main():
 
     results = {
         "measured_at_utc": datetime.now(timezone.utc).isoformat(),
-        "url": args.url.rstrip("/") + PATH, "machine": machine_info(),
-        "concurrency": args.workers, "requests_per_case_per_round": args.requests, "rounds": [],
+        "url": args.url.rstrip("/") + PATH,
+        "machine": machine_info(),
+        "concurrency": args.workers,
+        "requests_per_case_per_round": args.requests,
+        "rounds": [],
     }
     for number in range(1, args.rounds + 1):
         cases = CASES if number % 2 else reversed(CASES)
-        measured = {case: run_load(origin, args.workers, args.requests, case == "cache_bypass") for case in cases}
+        measured = {
+            case: run_load(origin, args.workers, args.requests, case == "cache_bypass") for case in cases
+        }
         results["rounds"].append({"round": number, "cases": measured})
 
     summary = {}

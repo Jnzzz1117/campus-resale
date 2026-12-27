@@ -6,7 +6,6 @@ from io import BytesIO, StringIO
 from threading import Barrier
 from unittest.mock import patch
 
-from PIL import Image
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -15,6 +14,7 @@ from django.db import IntegrityError, connections, transaction
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from PIL import Image
 
 from .models import Listing, Order, OrderEvent, OrderNote
 from .pricing import estimate_price
@@ -24,8 +24,13 @@ User = get_user_model()
 
 
 def make_item(owner, **kwargs):
-    fields = dict(title="头戴式蓝牙耳机", price=128, category="electronics",
-                  condition="good", description="图书馆门口试用。")
+    fields = dict(
+        title="头戴式蓝牙耳机",
+        price=128,
+        category="electronics",
+        condition="good",
+        description="图书馆门口试用。",
+    )
     return Listing.objects.create(seller=owner, **{**fields, **kwargs})
 
 
@@ -43,7 +48,7 @@ class MarketTests(TestCase):
 
     def test_catalog_search_sort_and_paging(self):
         for n in range(10):
-            make_item(self.seller, title=f"数学课本 {n}", price=10+n, category="books")
+            make_item(self.seller, title=f"数学课本 {n}", price=10 + n, category="books")
         make_item(self.seller, title="数学课本", category="books", state="offline")
         r = self.client.get("/", {"category": "books", "q": "数学", "sort": "low"})
         self.assertEqual(r.context["page"].paginator.count, 10)
@@ -104,8 +109,7 @@ class MarketTests(TestCase):
         self.assertEqual(self.item.state, "on_sale")
         with self.assertRaises(OrderConflict):
             self.reserve()
-        new_order, _ = reserve_listing(listing_id=self.item.pk, buyer=self.other,
-                                       version=self.item.version)
+        new_order, _ = reserve_listing(listing_id=self.item.pk, buyer=self.other, version=self.item.version)
         change_order(order_id=order.pk, actor=self.seller, action="cancel")
         self.item.refresh_from_db()
         self.assertEqual(self.item.state, "reserved")
@@ -158,8 +162,13 @@ class MarketTests(TestCase):
 
     def test_invalid_prices_and_images_are_rejected(self):
         self.client.force_login(self.seller)
-        data = {"title": "旧书", "category": "books", "condition": "good",
-                "price": "0", "description": "附习题册"}
+        data = {
+            "title": "旧书",
+            "category": "books",
+            "condition": "good",
+            "price": "0",
+            "description": "附习题册",
+        }
         r = self.client.post("/listings/new/", data)
         self.assertIn("price", r.context["form"].errors)
         data.update(price="22", photo=SimpleUploadedFile("fake.jpg", b"not an image"))
@@ -173,11 +182,19 @@ class MarketTests(TestCase):
         Image.new("RGB", (1500, 300), "teal").save(buf, format="PNG")
         with tempfile.TemporaryDirectory(dir=settings.BASE_DIR) as folder:
             with self.settings(MEDIA_ROOT=folder):
-                response = self.client.post("/listings/new/", {
-                    "title": "书本", "category": "books", "condition": "good", "price": 32,
-                    "description": "好书", "seller": self.other.pk, "state": "sold",
-                    "photo": SimpleUploadedFile("private-name.png", buf.getvalue()),
-                })
+                response = self.client.post(
+                    "/listings/new/",
+                    {
+                        "title": "书本",
+                        "category": "books",
+                        "condition": "good",
+                        "price": 32,
+                        "description": "好书",
+                        "seller": self.other.pk,
+                        "state": "sold",
+                        "photo": SimpleUploadedFile("private-name.png", buf.getvalue()),
+                    },
+                )
                 listing = Listing.objects.get(title="书本")
                 self.assertRedirects(response, listing.get_absolute_url())
                 self.assertEqual(listing.seller, self.seller)
@@ -204,15 +221,17 @@ class PricingAndDemoTests(TestCase):
         buyer = User.objects.get(username="拾集买家")
         order, _ = reserve_listing(listing_id=listing.pk, buyer=buyer, version=1)
         change_order(order_id=order.pk, actor=seller, action="complete")
-        result = estimate_price(title=listing.title, category=listing.category,
-                                condition=listing.condition, demo=False)
+        result = estimate_price(
+            title=listing.title, category=listing.category, condition=listing.condition, demo=False
+        )
         self.assertEqual(result["candidates"], 0)
 
     def test_all_nine_seeded_product_names_retrieve_their_own_sales(self):
         for listing in Listing.objects.filter(state="on_sale"):
             with self.subTest(title=listing.title):
-                result = estimate_price(title=listing.title, category=listing.category,
-                                        condition=listing.condition, demo=True)
+                result = estimate_price(
+                    title=listing.title, category=listing.category, condition=listing.condition, demo=True
+                )
                 self.assertEqual(len(result["samples"]), 5)
                 self.assertTrue(all(listing.title in s["title"] for s in result["samples"]))
 
@@ -237,7 +256,8 @@ class PricingAndDemoTests(TestCase):
     def test_insufficient_or_stale_sales_give_no_price(self):
         query = dict(title="头戴式蓝牙耳机", category="electronics", condition="good", demo=True)
         Order.objects.filter(listing__title__contains="耳机", agreed_price__gte=128).update(
-            closed_at=timezone.now() - timedelta(days=91))
+            closed_at=timezone.now() - timedelta(days=91)
+        )
         result = estimate_price(**query)
         self.assertEqual(len(result["samples"]), 2)
         self.assertIsNone(result["suggestion"])

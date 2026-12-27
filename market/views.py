@@ -9,13 +9,19 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from .demo import DEMO_USERS
 from .forms import ListingForm, PriceForm, SignupForm
 from .live import participating_orders
-from .models import Category, Listing, Order
+from .models import Category, Listing
 from .pricing import PRICING_DAYS, PRICING_LIMIT, PRICING_MIN, estimate_price
-from .services import (OrderConflict, add_order_note, change_order, create_market_listing,
-                       reserve_listing, set_listing_visibility)
-from .demo import DEMO_USERS
+from .services import (
+    OrderConflict,
+    add_order_note,
+    change_order,
+    create_market_listing,
+    reserve_listing,
+    set_listing_visibility,
+)
 
 
 def after_login(request):
@@ -34,7 +40,6 @@ def demo_login(request, role):
         raise Http404
     login(request, user)
     return after_login(request)
-
 
 
 @require_GET
@@ -58,10 +63,17 @@ def catalog(request):
     if term:
         listings = listings.filter(Q(title__icontains=term) | Q(description__icontains=term))
     page = Paginator(listings.order_by(*ordering), 9).get_page(request.GET.get("page"))
-    return render(request, "market/catalog.html", {
-        "page": page, "categories": Category.choices, "selected_category": category,
-        "term": term, "sort": sort,
-    })
+    return render(
+        request,
+        "market/catalog.html",
+        {
+            "page": page,
+            "categories": Category.choices,
+            "selected_category": category,
+            "term": term,
+            "sort": sort,
+        },
+    )
 
 
 @require_http_methods(["GET", "POST"])
@@ -91,8 +103,9 @@ def create_listing(request):
     for field in ("category", "condition", "price", "title"):
         if field in request.GET:
             initial[field] = request.GET[field][:70]
-    form = ListingForm(request.POST if request.method == "POST" else None,
-                       request.FILES or None, initial=initial)
+    form = ListingForm(
+        request.POST if request.method == "POST" else None, request.FILES or None, initial=initial
+    )
     if request.method == "POST" and form.is_valid():
         listing = create_market_listing(form, request.user)
         messages.success(request, "商品已发布。")
@@ -104,8 +117,7 @@ def create_listing(request):
 @require_POST
 def reserve(request, pk):
     try:
-        order, created = reserve_listing(listing_id=pk, buyer=request.user,
-                                         version=read_version(request))
+        order, created = reserve_listing(listing_id=pk, buyer=request.user, version=read_version(request))
     except Listing.DoesNotExist as exc:
         raise Http404 from exc
     except OrderConflict as exc:
@@ -139,10 +151,16 @@ def orders(request):
 @require_GET
 def order_detail(request, pk):
     order = get_object_or_404(_visible_orders(request.user), pk=pk)
-    return render(request, "market/order.html", {
-        "order": order, "is_seller": order.listing.seller_id == request.user.pk,
-        "events": order.events.select_related("actor"), "notes": order.notes.select_related("author"),
-    })
+    return render(
+        request,
+        "market/order.html",
+        {
+            "order": order,
+            "is_seller": order.listing.seller_id == request.user.pk,
+            "events": order.events.select_related("actor"),
+            "notes": order.notes.select_related("author"),
+        },
+    )
 
 
 @login_required
@@ -171,12 +189,21 @@ def price_guide(request):
     if form.is_valid():
         data = form.cleaned_data
         demo = data["sample"] == "demo"
-        result = estimate_price(category=data["category"], condition=data["condition"],
-                                demo=demo, title=data["title"])
-    return render(request, "market/pricing.html", {
-        "form": form, "result": result, "demo": demo, "days": PRICING_DAYS,
-        "min_samples": PRICING_MIN, "max_samples": PRICING_LIMIT,
-    })
+        result = estimate_price(
+            category=data["category"], condition=data["condition"], demo=demo, title=data["title"]
+        )
+    return render(
+        request,
+        "market/pricing.html",
+        {
+            "form": form,
+            "result": result,
+            "demo": demo,
+            "days": PRICING_DAYS,
+            "min_samples": PRICING_MIN,
+            "max_samples": PRICING_LIMIT,
+        },
+    )
 
 
 def read_version(request):
@@ -200,7 +227,10 @@ def visibility(request, pk):
     if key not in {"hide", "show"}:
         raise Http404
     updated = set_listing_visibility(
-        listing_id=item.pk, seller=request.user, version=read_version(request), show=key == "show",
+        listing_id=item.pk,
+        seller=request.user,
+        version=read_version(request),
+        show=key == "show",
     )
     if not updated:
         messages.error(request, "商品状态有变化，请核对后重试。")

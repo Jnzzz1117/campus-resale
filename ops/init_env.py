@@ -1,4 +1,5 @@
 """Initialize local Compose credentials without overwriting existing settings."""
+
 import secrets
 from pathlib import Path
 

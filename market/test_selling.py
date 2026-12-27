@@ -1,7 +1,7 @@
-from io import StringIO
 import json
-from pathlib import Path
 import tempfile
+from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -25,8 +25,13 @@ class SellingAgentTests(TestCase):
 
     def setUp(self):
         self.client.force_login(self.user)
-        self.draft_data = {"title": "头戴式蓝牙耳机", "category": "electronics", "condition": "good",
-                           "description": "自习时用过一学期。", "next_step": "compare"}
+        self.draft_data = {
+            "title": "头戴式蓝牙耳机",
+            "category": "electronics",
+            "condition": "good",
+            "description": "自习时用过一学期。",
+            "next_step": "compare",
+        }
         self.confirmed = {key: value for key, value in self.draft_data.items() if key != "next_step"}
         self.confirmed.update(price="131.50", action="publish")
 
@@ -76,7 +81,9 @@ class SellingAgentTests(TestCase):
 
     def test_fallback_is_labeled_when_model_fails(self):
         with patch("market.sell_agent.analyze_item", side_effect=ModelUnavailable):
-            response = self.client.post("/sell/", {"description": "出一副头戴式蓝牙耳机，成色良好。", "demo": "on"})
+            response = self.client.post(
+                "/sell/", {"description": "出一副头戴式蓝牙耳机，成色良好。", "demo": "on"}
+            )
         draft = SellingDraft.objects.get(owner=self.user)
         self.assertEqual(draft.engine, "fallback")
         self.assertEqual(draft.analysis["suggestion"], "128.00")
@@ -96,9 +103,17 @@ class SellingAgentTests(TestCase):
 
     def test_filters_disallowed_description_and_requires_confirmation_for_duplicates(self):
         url, draft = self.generate(description="耳机，如图。")
-        Listing.objects.create(seller=self.user, title=self.confirmed["title"], price=122,
-                                         category="electronics", condition="good", description="旧耳机")
-        bad = self.client.post(url, {**self.confirmed, "description": "出售考试答案", "allow_duplicate": "on"})
+        Listing.objects.create(
+            seller=self.user,
+            title=self.confirmed["title"],
+            price=122,
+            category="electronics",
+            condition="good",
+            description="旧耳机",
+        )
+        bad = self.client.post(
+            url, {**self.confirmed, "description": "出售考试答案", "allow_duplicate": "on"}
+        )
         self.assertContains(bad, "限制的交易内容")
         duplicate = self.client.post(url, self.confirmed)
         self.assertContains(duplicate, "同名在售或预订商品")
@@ -153,9 +168,22 @@ class SellingAgentTests(TestCase):
 
 
 def tool_call(name, arguments="{}"):
-    return {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [
-        {"id": f"call-{name}", "type": "function", "function": {"name": name, "arguments": arguments}},
-    ]}}]}
+    return {
+        "choices": [
+            {
+                "finish_reason": "tool_calls",
+                "message": {
+                    "tool_calls": [
+                        {
+                            "id": f"call-{name}",
+                            "type": "function",
+                            "function": {"name": name, "arguments": arguments},
+                        },
+                    ]
+                },
+            }
+        ]
+    }
 
 
 @override_settings(SELL_TOOL_CALLING=True)
@@ -167,13 +195,24 @@ class SellingToolDialogueTests(TestCase):
 
     def generate(self, responses):
         self.client.force_login(self.user)
-        fields = {"title": "头戴式蓝牙耳机", "category": "electronics", "condition": "good",
-                  "description": "自习时使用。", "next_step": "compare"}
-        with (patch("market.sell_agent.analyze_item", return_value=fields),
-              patch("market.sell_model._read_json", side_effect=responses) as transport):
-            response = self.client.post("/sell/", {
-                "description": "头戴式蓝牙耳机，成色良好。", "demo": "on",
-            })
+        fields = {
+            "title": "头戴式蓝牙耳机",
+            "category": "electronics",
+            "condition": "good",
+            "description": "自习时使用。",
+            "next_step": "compare",
+        }
+        with (
+            patch("market.sell_agent.analyze_item", return_value=fields),
+            patch("market.sell_model._read_json", side_effect=responses) as transport,
+        ):
+            response = self.client.post(
+                "/sell/",
+                {
+                    "description": "头戴式蓝牙耳机，成色良好。",
+                    "demo": "on",
+                },
+            )
         self.assertEqual(response.status_code, 302)
         draft = self.user.selling_drafts.get()
         self.assertIsNone(draft.listing_id)
@@ -212,4 +251,3 @@ class SellingToolDialogueTests(TestCase):
         self.assertEqual(draft.engine, "fallback")
         self.assertEqual(draft.analysis["samples"], [])
         pricing.assert_called_once()
-

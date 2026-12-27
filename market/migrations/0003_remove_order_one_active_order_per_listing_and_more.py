@@ -4,24 +4,32 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('market', '0002_sellingdraft'),
+        ("market", "0002_sellingdraft"),
     ]
 
     operations = [
         migrations.RemoveConstraint(
-            model_name='order',
-            name='one_active_order_per_listing',
+            model_name="order",
+            name="one_active_order_per_listing",
         ),
         migrations.AddField(
-            model_name='order',
-            name='active_listing_id',
-            field=models.GeneratedField(db_persist=False, expression=models.Case(models.When(state__in=['reserved', 'completed'], then=models.F('listing_id')), default=None), null=True, output_field=models.BigIntegerField(), unique=True),
+            model_name="order",
+            name="active_listing_id",
+            field=models.GeneratedField(
+                db_persist=False,
+                expression=models.Case(
+                    models.When(state__in=["reserved", "completed"], then=models.F("listing_id")),
+                    default=None,
+                ),
+                null=True,
+                output_field=models.BigIntegerField(),
+                unique=True,
+            ),
         ),
         migrations.AddField(
-            model_name='orderevent',
-            name='automated',
+            model_name="orderevent",
+            name="automated",
             field=models.BooleanField(default=False),
         ),
     ]

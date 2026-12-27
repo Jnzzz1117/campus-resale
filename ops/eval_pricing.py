@@ -1,4 +1,5 @@
 """Measure sensitivity to the catalog pricing threshold on the local demo database."""
+
 import json
 import os
 from datetime import datetime, timezone
@@ -29,20 +30,33 @@ def main():
     for title, category, condition in CASES:
         results = []
         for threshold in THRESHOLDS:
-            estimate = estimate_price(title=title, category=category, condition=condition,
-                                      demo=True, min_score=threshold)
-            results.append({
-                "min_score": threshold,
-                "candidates": estimate["candidates"],
-                "matches": len(estimate["samples"]),
-                "suggested_cny": str(estimate["suggestion"]) if estimate["suggestion"] is not None else None,
-            })
+            estimate = estimate_price(
+                title=title, category=category, condition=condition, demo=True, min_score=threshold
+            )
+            results.append(
+                {
+                    "min_score": threshold,
+                    "candidates": estimate["candidates"],
+                    "matches": len(estimate["samples"]),
+                    "suggested_cny": str(estimate["suggestion"])
+                    if estimate["suggestion"] is not None
+                    else None,
+                }
+            )
         cases.append({"title": title, "category": category, "condition": condition, "results": results})
 
-    print(json.dumps({
-        "measured_at_utc": datetime.now(timezone.utc).isoformat(),
-        "dataset": "local_simulated_sales", "default_min_score": MIN_SCORE, "cases": cases,
-    }, ensure_ascii=False, indent=2))
+    print(
+        json.dumps(
+            {
+                "measured_at_utc": datetime.now(timezone.utc).isoformat(),
+                "dataset": "local_simulated_sales",
+                "default_min_score": MIN_SCORE,
+                "cases": cases,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

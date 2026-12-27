@@ -19,8 +19,14 @@ class UpgradedApiTests(TestCase):
         cls.seller = users.objects.create_user("seller")
         cls.buyer = users.objects.create_user("buyer")
         cls.stranger = users.objects.create_user("stranger")
-        cls.listing = Listing.objects.create(seller=cls.seller, title="二手键盘", description="面交",
-                                             category="electronics", condition="good", price=150)
+        cls.listing = Listing.objects.create(
+            seller=cls.seller,
+            title="二手键盘",
+            description="面交",
+            category="electronics",
+            condition="good",
+            price=150,
+        )
 
     def setUp(self):
         cache.clear()
@@ -32,8 +38,11 @@ class UpgradedApiTests(TestCase):
         self.assertEqual(cached.json()["count"], 1)
         self.client.force_login(self.buyer)
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.post(f"/api/v1/listings/{self.listing.pk}/reserve/",
-                                        {"version": 1}, content_type="application/json")
+            response = self.client.post(
+                f"/api/v1/listings/{self.listing.pk}/reserve/",
+                {"version": 1},
+                content_type="application/json",
+            )
         self.assertEqual(response.status_code, 201)
         updated = self.client.get("/api/v1/listings/")
         self.assertEqual(updated["X-Shiji-Cache"], "miss")

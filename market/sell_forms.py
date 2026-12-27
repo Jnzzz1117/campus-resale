@@ -4,11 +4,22 @@ from .forms import ListingForm, clean_listing_image
 
 
 class SellInputForm(forms.Form):
-    description = forms.CharField(label="商品描述", max_length=650, required=False,
-                                  widget=forms.Textarea(attrs={"rows": 5,
-                                      "placeholder": "例如：想出一副头戴式蓝牙耳机，成色良好，用过一学期，图书馆门口交接。"}))
-    photo = forms.ImageField(label="添加一张商品照片", required=False,
-                             widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}))
+    description = forms.CharField(
+        label="商品描述",
+        max_length=650,
+        required=False,
+        widget=forms.Textarea(
+            attrs={
+                "rows": 5,
+                "placeholder": "例如：想出一副头戴式蓝牙耳机，成色良好，用过一学期，图书馆门口交接。",
+            }
+        ),
+    )
+    photo = forms.ImageField(
+        label="添加一张商品照片",
+        required=False,
+        widget=forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+    )
     demo = forms.BooleanField(label="用模拟成交演示定价", required=False)
 
     def clean_photo(self):

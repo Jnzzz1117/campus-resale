@@ -149,6 +149,14 @@ SQLite 使用 IMMEDIATE 事务，写操作会排队。数据库唯一约束处�
 - 名称相似度衡量字面匹配程度。同义词、配置差异、品牌和单个稀有型号可能影响结果。演示样本由固定规则生成，便于验证功能。面试时应把真实估价准确率留给独立数据评测。
 - 模拟成交的四档阈值测试记录了匹配数和建议价随阈值变化的情况。见 [定价敏感性评测](docs/pricing-eval.md)。
 
+## Phase 1 质量门禁
+
+启用开发环境后运行 `python -m pip install -r requirements-dev.txt`。Ruff 负责检查和格式化，coverage 提供行覆盖率，mypy 用于本地类型检查，pre-commit 在提交前复用 Ruff。开发依赖不进入应用镜像。
+
+`make lint` 检查代码，`make format` 格式化，`make test`、`make test-mysql` 和 `make cov` 验证两种数据库与覆盖率。`make up`、`make down` 管理演示容器，`make bench`、`make eval` 运行既有评测。没有 GNU Make 时，可执行 [证据里的等价命令](docs/phase-1-1-toolchain.md)。
+
+启用 Git 提交检查可运行 `python -m pre_commit install`。开发工具链实测见 [1.1 证据](docs/phase-1-1-toolchain.md)。
+
 ## 自动化测试
 
 ```powershell

@@ -12,8 +12,14 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from .demo import DEMO_USERS
 from .live import invalidate_catalog
-from .sell_agent import (contains_restricted_offer, demo_example, duplicate_listings,
-                         infer_demo, marketplace_checks, start_draft)
+from .sell_agent import (
+    contains_restricted_offer,
+    demo_example,
+    duplicate_listings,
+    infer_demo,
+    marketplace_checks,
+    start_draft,
+)
 from .sell_forms import SellInputForm, SellReviewForm
 from .sell_model import model_ready
 
@@ -23,8 +29,9 @@ from .sell_model import model_ready
 @require_http_methods(["GET", "POST"])
 def sell(request):
     creating = request.method == "POST"
-    form = SellInputForm(request.POST if creating else None, request.FILES or None,
-                         initial={"demo": infer_demo(request.user)})
+    form = SellInputForm(
+        request.POST if creating else None, request.FILES or None, initial={"demo": infer_demo(request.user)}
+    )
     if creating:
         example = request.POST.get("mode") == "example"
         if example:
@@ -46,8 +53,13 @@ def sell(request):
 
 
 def _review_context(form, draft):
-    return {"form": form, "draft": draft, "result": draft.analysis,
-            "has_photo": bool(draft.image), "model_name": settings.SELL_MODEL_NAME}
+    return {
+        "form": form,
+        "draft": draft,
+        "result": draft.analysis,
+        "has_photo": bool(draft.image),
+        "model_name": settings.SELL_MODEL_NAME,
+    }
 
 
 @transaction.atomic
@@ -89,8 +101,10 @@ def review(request, pk):
     draft = get_object_or_404(request.user.selling_drafts, pk=pk)
     if draft.listing_id:
         return redirect(draft.listing)
-    form = SellReviewForm(request.POST if request.method == "POST" else None,
-                          initial={**draft.fields, "price": draft.analysis["suggestion"]})
+    form = SellReviewForm(
+        request.POST if request.method == "POST" else None,
+        initial={**draft.fields, "price": draft.analysis["suggestion"]},
+    )
     if request.method == "POST":
         action = request.POST.get("action")
         if action not in {"refresh", "publish"}:
@@ -102,13 +116,16 @@ def review(request, pk):
                     messages.success(request, "已按你确认的信息发布。")
                     return redirect(listing)
             else:
-                fields = {key: form.cleaned_data[key] for key in ("title", "category", "condition", "description")}
+                fields = {
+                    key: form.cleaned_data[key] for key in ("title", "category", "condition", "description")
+                }
                 result = marketplace_checks(request.user, fields, draft.demo_samples)
                 first_step = draft.analysis["events"][:1]
                 result["events"] = first_step + result["events"]
                 # A review can take place in multiple tabs. Do not rewrite a published draft.
                 request.user.selling_drafts.filter(pk=draft.pk, listing__isnull=True).update(
-                    fields=fields, analysis=result,
+                    fields=fields,
+                    analysis=result,
                 )
                 return redirect("sell_review", pk=draft.pk)
     return render(request, "market/sell_review.html", _review_context(form, draft))

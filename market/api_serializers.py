@@ -13,9 +13,25 @@ class ListingData(serializers.ModelSerializer):
 
     class Meta:
         model = Listing
-        fields = ("id", "title", "description", "price", "seller", "seller_id", "category",
-                  "category_label", "condition", "condition_label", "state", "state_label",
-                  "photo", "image_slot", "version", "is_demo", "created_at")
+        fields = (
+            "id",
+            "title",
+            "description",
+            "price",
+            "seller",
+            "seller_id",
+            "category",
+            "category_label",
+            "condition",
+            "condition_label",
+            "state",
+            "state_label",
+            "photo",
+            "image_slot",
+            "version",
+            "is_demo",
+            "created_at",
+        )
         read_only_fields = fields
 
 
@@ -29,7 +45,7 @@ class ListingInput(serializers.Serializer):
 
 
 class ReservationInput(serializers.Serializer):
-    version = serializers.IntegerField(min_value=1, max_value=2**31-1)
+    version = serializers.IntegerField(min_value=1, max_value=2**31 - 1)
 
 
 class VisibilityInput(ReservationInput):
@@ -47,8 +63,20 @@ class OrderSummary(serializers.ModelSerializer):
 
     class Meta:
         model = Order
-        fields = ("id", "listing_id", "listing", "buyer", "buyer_id", "seller", "seller_id",
-                  "agreed_price", "state", "state_label", "created_at", "closed_at")
+        fields = (
+            "id",
+            "listing_id",
+            "listing",
+            "buyer",
+            "buyer_id",
+            "seller",
+            "seller_id",
+            "agreed_price",
+            "state",
+            "state_label",
+            "created_at",
+            "closed_at",
+        )
         read_only_fields = fields
 
 

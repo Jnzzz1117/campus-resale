@@ -1,13 +1,13 @@
 """Start the local Compose stack from Windows Explorer or PyCharm."""
+
 import argparse
 import os
-from pathlib import Path
 import runpy
 import shutil
 import subprocess
 import sys
 import webbrowser
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ENV_FILE = ROOT / ".env"
@@ -40,8 +40,13 @@ def start_full(*, open_browser):
     env = os.environ.copy()
     env["PATH"] = str(docker.parent) + os.pathsep + env.get("PATH", "")
     try:
-        engine = subprocess.run([str(docker), "info", "--format", "{{.ServerVersion}}"],
-                                cwd=ROOT, env=env, capture_output=True, timeout=12)
+        engine = subprocess.run(
+            [str(docker), "info", "--format", "{{.ServerVersion}}"],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            timeout=12,
+        )
     except (OSError, subprocess.TimeoutExpired):
         print("Docker 没有响应。请打开 Docker Desktop，等引擎就绪后再启动。", file=sys.stderr)
         return 1

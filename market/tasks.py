@@ -11,6 +11,9 @@ from .services import expire_order
 @shared_task
 def expire_reservations():
     cutoff = timezone.now() - timedelta(hours=settings.ORDER_TTL_HOURS)
-    ids = list(Order.objects.filter(state=Order.State.RESERVED, created_at__lte=cutoff)
-               .order_by("created_at", "pk").values_list("pk", flat=True)[:100])
+    ids = list(
+        Order.objects.filter(state=Order.State.RESERVED, created_at__lte=cutoff)
+        .order_by("created_at", "pk")
+        .values_list("pk", flat=True)[:100]
+    )
     return sum(expire_order(order_id, cutoff) for order_id in ids)

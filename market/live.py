@@ -1,4 +1,5 @@
 """Shared order visibility, catalog cache invalidation and live events."""
+
 import logging
 from string import hexdigits
 from uuid import uuid4
@@ -34,6 +35,7 @@ def invalidate_catalog():
             cache.set(CATALOG_GENERATION, uuid4().hex, timeout=None)
         except (RedisError, OSError) as exc:
             logger.warning("catalog cache invalidation unavailable: %s", type(exc).__name__)
+
     transaction.on_commit(bump)
 
 
@@ -47,8 +49,10 @@ def notify_order(order_id):
             layer = get_channel_layer()
             if layer:
                 async_to_sync(layer.group_send)(
-                    order_group(order_id), {"type": "order.changed", "order": order_id},
+                    order_group(order_id),
+                    {"type": "order.changed", "order": order_id},
                 )
         except (RedisError, OSError) as exc:
             logger.warning("live order event unavailable: %s", type(exc).__name__)
+
     transaction.on_commit(notify)
