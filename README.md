@@ -205,6 +205,8 @@ curl.exe -kfsS https://127.0.0.1:8443/api/v1/health/
 - 初始化命令将强随机密钥与数据库口令写入忽略的 `ops-data/prod.env`，证书私钥保存在 Docker 命名卷中。生产覆盖层关闭 DEBUG、演示登录与压测，限定本机主机名。
 - 自签证书用于本机验收。实际对外部署需配置正式域名和可信证书，并按负载测量确定进程数及模型排队策略。见 [1.4 HTTPS 和 WebSocket 验收](docs/phase-1-4-production.md)。
 
+数据库逻辑备份与恢复脚本随生产覆盖层提供。本机在独立库验证了备份校验、六张关键表行数与单条数据恢复。见 [演练手册](docs/runbook.md) 和 [1.5 验收证据](docs/phase-1-5-backup.md)。
+
 ## 目录
 
 - `campus_market/` 存放运行配置和根路由。

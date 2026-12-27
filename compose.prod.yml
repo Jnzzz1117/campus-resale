@@ -23,6 +23,10 @@ services:
       - ./ops-data/prod.env
     ports: !reset []
     networks: [private]
+    volumes:
+      - ./ops-data/backups:/backups
+      - ./ops/backup_mysql.sh:/ops/backup_mysql.sh:ro
+      - ./ops/restore_mysql.sh:/ops/restore_mysql.sh:ro
   redis:
     ports: !reset []
     networks: [private]
