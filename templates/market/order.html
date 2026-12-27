@@ -24,11 +24,26 @@
     {% endif %}
   </article>
   <aside class="panel aside">
-    <h2>交接与售出</h2>
+    <h2>担保支付与交接</h2>
+    {% if order.state == "completed" %}<strong>已完成 · 已放款</strong>
+    {% elif order.state == "cancelled" and order.payment.state == "refunded" %}<strong>已取消 · 已退款</strong>
+    {% elif order.state == "cancelled" %}<strong>已取消</strong>
+    {% elif order.payment.state == "held" %}<strong>已付款 · 平台担保中</strong>
+    {% else %}<strong>待支付</strong>{% endif %}
     {% if order.state == "reserved" %}
       <p>{% if is_seller %}商品交接完成后，由你确认售出。{% else %}请与卖家当面交接，卖家确认后订单会显示为已完成。{% endif %}</p>
       <div class="stack">
-        {% if is_seller %}<form method="post" action="{% url 'order_transition' order.pk 'complete' %}">{% csrf_token %}<button class="button" type="submit">确认已交接</button></form>{% endif %}
+        {% if is_seller %}
+          {% if order.payment.state != "held" %}<p>等待买家付款</p>{% endif %}
+          <form method="post" action="{% url 'order_transition' order.pk 'complete' %}">{% csrf_token %}
+            <button class="button" type="submit"{% if order.payment.state != "held" %} disabled{% endif %}>确认已交接</button>
+          </form>
+        {% elif demo_mode and order.payment.state != "held" %}
+          <form method="post" action="{% url 'demo_pay' order.pk %}">{% csrf_token %}
+            <button class="button" type="submit">去支付（演示）</button>
+          </form>
+        {% endif %}
+        {% if order.payment.state == "held" %}<p>取消已付款订单将自动退款。</p>{% endif %}
         <form method="post" action="{% url 'order_transition' order.pk 'cancel' %}">{% csrf_token %}<button class="button secondary" type="submit">取消订单并释放商品</button></form>
       </div>
     {% else %}

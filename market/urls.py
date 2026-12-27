@@ -23,6 +23,7 @@ urlpatterns = [
     path("listings/<int:pk>/reserve/", views.reserve, name="reserve"),
     path("orders/", views.orders, name="orders"),
     path("orders/<int:pk>/", views.order_detail, name="order_detail"),
+    path("orders/<int:pk>/pay/", views.demo_pay, name="demo_pay"),
     path("orders/<int:pk>/<slug:action>/", views.order_transition, name="order_transition"),
     path("price-guide/", views.price_guide, name="price_guide"),
 ]

@@ -13,6 +13,15 @@ let socket, reconnect, poll;
 let sequence = 0;
 let stopped = false;
 const seller = computed(() => order.value?.seller_id === session.user?.id);
+const held = computed(() => order.value?.payment?.state === "held");
+const canPay = computed(() => session.demo && session.user?.id === order.value?.buyer_id &&
+  order.value?.state === "reserved" && (!order.value.payment || order.value.payment.state === "pending"));
+const paymentLabel = computed(() => {
+  if (!order.value) return "";
+  if (order.value.state === "completed") return "已完成 · 已放款";
+  if (order.value.state === "cancelled") return order.value.payment?.state === "refunded" ? "已取消 · 已退款" : "已取消";
+  return held.value ? "已付款 · 平台担保中" : "待支付";
+});
 const switchDemo = computed(() => session.demo && order.value?.buyer === "拾集买家" && order.value?.seller === "拾集卖家");
 async function load() {
   const version = ++sequence;
@@ -56,6 +65,18 @@ async function send() {
   } catch(e) { error.value = e.message; }
   finally { sending.value = false; }
 }
+async function pay() {
+  busy.value = true;
+  error.value = "";
+  try {
+    await api("orders/" + id + "/payments/", {body: {}});
+    await api("orders/" + id + "/pay/", {body: {}});
+  } catch(e) { error.value = e.message; }
+  finally {
+    await load().catch(() => {});
+    busy.value = false;
+  }
+}
 async function transition(action) {
   busy.value = true;
   try {
@@ -88,10 +109,17 @@ async function transition(action) {
     </article>
     <aside class="panel"><h2>订单详情</h2><span class="amount">¥{{ order.agreed_price }}</span>
       <p>买家 {{ order.buyer }} · 卖家 {{ order.seller }}</p>
-      <p v-if="order.state === 'reserved'" class="muted">预订后 {{ session.order_hours }} 小时未确认交接会自动取消。</p>
+      <div class="stack">
+        <div class="spread"><strong>担保支付</strong><ElTag :type="held ? 'success' : 'info'">{{ paymentLabel }}</ElTag></div>
+        <ElButton v-if="canPay" type="primary" :loading="busy" @click="pay">去支付（演示）</ElButton>
+        <p v-if="order.state === 'reserved' && !held" class="muted">
+          {{ seller ? '等待买家付款。' : '' }}预订后 {{ session.order_hours }} 小时未付款会自动取消。
+        </p>
+        <p v-if="held" class="muted">卖家确认交接后放款。取消已付款订单将自动退款。</p>
+      </div>
       <ol class="timeline"><li v-for="event in order.events" :key="event.id"><strong>{{ event.label }}</strong><small>{{ event.actor }} · {{ dateLabel(event.created_at) }}</small></li></ol>
       <div v-if="order.state === 'reserved'" class="row gap">
-        <ElButton v-if="seller" type="primary" :loading="busy" @click="transition('complete')">确认已交接</ElButton>
+        <ElButton v-if="seller" type="primary" :loading="busy" :disabled="!held" @click="transition('complete')">确认已交接</ElButton>
         <ElButton :loading="busy" @click="transition('cancel')">取消预订</ElButton>
       </div>
       <form v-if="switchDemo" class="demo-switch" :action="'/demo/' + (seller?'buyer':'seller') + '/'" method="post">

@@ -13,6 +13,7 @@ from .demo import DEMO_USERS
 from .forms import ListingForm, PriceForm, SignupForm
 from .live import participating_orders
 from .models import Category, Listing
+from .payments import simulate_success
 from .pricing import PRICING_DAYS, PRICING_LIMIT, PRICING_MIN, estimate_price
 from .services import (
     OrderConflict,
@@ -161,6 +162,21 @@ def order_detail(request, pk):
             "notes": order.notes.select_related("author"),
         },
     )
+
+
+@login_required
+@require_POST
+def demo_pay(request, pk):
+    order = get_object_or_404(_visible_orders(request.user), pk=pk)
+    try:
+        simulate_success(order, request.user)
+    except PermissionError:
+        return HttpResponseForbidden("演示支付仅对买家开放。")
+    except OrderConflict as exc:
+        messages.error(request, str(exc))
+    else:
+        messages.success(request, "模拟支付成功，款项由平台担保。")
+    return redirect(order)
 
 
 @login_required

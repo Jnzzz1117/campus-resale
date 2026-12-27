@@ -12,6 +12,7 @@ urlpatterns = [
     path("", include(router.urls)),
     path("session/", api.session),
     path("pricing/", api.pricing),
+    path("wallet/", api.wallet),
     path("seller/drafts/", api.drafts),
     path("seller/drafts/<int:pk>/", api.draft_detail),
     path("payments/mockpay/webhook/", payment_views.webhook),

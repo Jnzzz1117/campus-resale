@@ -17,7 +17,7 @@ async function change(item) {
 watch(() => session.user, () => load(), { immediate:true });
 </script>
 <template>
-  <div class="spread headline"><h1>我的发布</h1><RouterLink v-if="session.user" class="primary-link" to="/sell/">发布新商品</RouterLink></div>
+  <div class="spread headline"><h1>我的发布</h1><div v-if="session.user" class="row gap"><RouterLink to="/wallet/">我的钱包</RouterLink><RouterLink class="primary-link" to="/sell/">发布新商品</RouterLink></div></div>
   <p v-if="!session.user" class="panel"><a :href="loginUrl('/app/mine/')">登录后查看你的商品</a></p>
   <ElAlert v-if="error" :title="error" type="error" />
   <p v-if="items && !items.results.length" class="panel">你还没有发布过商品。</p>

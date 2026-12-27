@@ -33,10 +33,12 @@ from .api_serializers import (
     ReservationInput,
     TransitionInput,
     VisibilityInput,
+    WalletData,
 )
 from .forms import ListingForm, PriceForm
+from .ledger import wallet_balance, wallet_code
 from .live import CATALOG_GENERATION, catalog_benchmark_run, participating_orders
-from .models import Category, Condition, Listing, OrderEvent
+from .models import Category, Condition, Listing, OrderEvent, Posting
 from .payments import simulate_success, start_payment
 from .pricing import PRICING_DAYS, PRICING_MIN, estimate_price
 from .sell_agent import demo_example, infer_demo, marketplace_checks, start_draft
@@ -290,6 +292,29 @@ class Orders(viewsets.GenericViewSet):
         except OrderConflict as exc:
             return Response({"detail": str(exc)}, status=409)
         return private(NoteData(note).data, status=201)
+
+
+@extend_schema(responses=WalletData)
+@api_view(["GET"])
+def wallet(request):
+    rows = (
+        Posting.objects.filter(account__code=wallet_code(request.user.pk))
+        .select_related(
+            "journal__order__listing",
+        )
+        .order_by("-journal__created_at", "-pk")[:20]
+    )
+    entries = [
+        {
+            "kind": item.journal.kind,
+            "order_id": item.journal.order_id,
+            "order_title": item.journal.order.listing.title,
+            "delta": f"{item.amount if item.direction == Posting.Direction.CREDIT else -item.amount:+.2f}",
+            "created_at": item.journal.created_at,
+        }
+        for item in rows
+    ]
+    return private({"balance": f"{wallet_balance(request.user.pk):.2f}", "entries": entries})
 
 
 @extend_schema(responses=OpenApiTypes.OBJECT)

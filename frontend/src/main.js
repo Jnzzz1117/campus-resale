@@ -8,6 +8,7 @@ import Catalog from "./Catalog.vue";
 import Product from "./Product.vue";
 import Mine from "./Mine.vue";
 import Orders from "./Orders.vue";
+import Wallet from "./Wallet.vue";
 import Conversation from "./Conversation.vue";
 import Sell from "./Sell.vue";
 import Quote from "./Quote.vue";
@@ -19,6 +20,7 @@ const router = createRouter({
     { path: "/", component: Catalog },
     { path: "/goods/:id/", component: Product },
     { path: "/mine/", component: Mine },
+    { path: "/wallet/", component: Wallet },
     { path: "/orders/", component: Orders },
     { path: "/orders/:id/", component: Conversation },
     { path: "/sell/:id?/", component: Sell },

@@ -161,3 +161,16 @@ class ListingPage(serializers.Serializer):
 
 class OrderPage(ListingPage):
     results = OrderSummary(many=True)
+
+
+class WalletEntryData(serializers.Serializer):
+    kind = serializers.CharField()
+    order_id = serializers.IntegerField()
+    order_title = serializers.CharField()
+    delta = serializers.CharField()
+    created_at = serializers.DateTimeField()
+
+
+class WalletData(serializers.Serializer):
+    balance = serializers.DecimalField(max_digits=18, decimal_places=2)
+    entries = WalletEntryData(many=True)
