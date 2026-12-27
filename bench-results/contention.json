@@ -1,0 +1,82 @@
+{
+  "rounds": [
+    {
+      "round": 1,
+      "success": 1,
+      "conflict": 63,
+      "idempotent": 0,
+      "error": 0,
+      "orders": 1,
+      "listing_state": "reserved",
+      "ok": true,
+      "errors": {},
+      "p50_ms": 396.026,
+      "p95_ms": 436.81,
+      "worst_ms": 443.08
+    },
+    {
+      "round": 2,
+      "success": 1,
+      "conflict": 63,
+      "idempotent": 0,
+      "error": 0,
+      "orders": 1,
+      "listing_state": "reserved",
+      "ok": true,
+      "errors": {},
+      "p50_ms": 192.875,
+      "p95_ms": 246.161,
+      "worst_ms": 260.971
+    },
+    {
+      "round": 3,
+      "success": 1,
+      "conflict": 63,
+      "idempotent": 0,
+      "error": 0,
+      "orders": 1,
+      "listing_state": "reserved",
+      "ok": true,
+      "errors": {},
+      "p50_ms": 210.843,
+      "p95_ms": 265.75,
+      "worst_ms": 272.494
+    },
+    {
+      "round": 4,
+      "success": 1,
+      "conflict": 63,
+      "idempotent": 0,
+      "error": 0,
+      "orders": 1,
+      "listing_state": "reserved",
+      "ok": true,
+      "errors": {},
+      "p50_ms": 144.358,
+      "p95_ms": 187.575,
+      "worst_ms": 194.305
+    },
+    {
+      "round": 5,
+      "success": 1,
+      "conflict": 63,
+      "idempotent": 0,
+      "error": 0,
+      "orders": 1,
+      "listing_state": "reserved",
+      "ok": true,
+      "errors": {},
+      "p50_ms": 136.999,
+      "p95_ms": 174.8,
+      "worst_ms": 182.831
+    }
+  ],
+  "summary": {
+    "rounds": 5,
+    "buyers": 64,
+    "ok": true,
+    "p50_ms": 173.345,
+    "p95_ms": 414.064,
+    "worst_ms": 443.08
+  }
+}

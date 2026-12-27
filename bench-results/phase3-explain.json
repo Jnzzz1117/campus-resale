@@ -1,0 +1,126 @@
+{
+  "database": "mysql",
+  "table_counts": {
+    "listings": 58,
+    "orders": 49,
+    "journals": 96,
+    "postings": 239
+  },
+  "catalog": [
+    {
+      "table": "market_listing",
+      "type": "ref",
+      "key": "listing_catalog_idx",
+      "rows": 4,
+      "Extra": "Using filesort"
+    },
+    {
+      "table": "auth_user",
+      "type": "eq_ref",
+      "key": "PRIMARY",
+      "rows": 1,
+      "Extra": null
+    }
+  ],
+  "orders": [
+    {
+      "table": "market_order",
+      "type": "ALL",
+      "key": null,
+      "rows": 49,
+      "Extra": "Using filesort"
+    },
+    {
+      "table": "market_payment",
+      "type": "eq_ref",
+      "key": "order_id",
+      "rows": 1,
+      "Extra": null
+    },
+    {
+      "table": "market_listing",
+      "type": "eq_ref",
+      "key": "PRIMARY",
+      "rows": 1,
+      "Extra": "Using where"
+    },
+    {
+      "table": "auth_user",
+      "type": "eq_ref",
+      "key": "PRIMARY",
+      "rows": 1,
+      "Extra": null
+    },
+    {
+      "table": "T4",
+      "type": "eq_ref",
+      "key": "PRIMARY",
+      "rows": 1,
+      "Extra": null
+    }
+  ],
+  "pricing": [
+    {
+      "table": "market_listing",
+      "type": "ref",
+      "key": "listing_pricing_idx",
+      "rows": 14,
+      "Extra": "Using temporary; Using filesort"
+    },
+    {
+      "table": "market_order",
+      "type": "ref",
+      "key": "market_order_listing_id_9ace59d1_fk_market_listing_id",
+      "rows": 1,
+      "Extra": "Using where"
+    },
+    {
+      "table": "auth_user",
+      "type": "eq_ref",
+      "key": "PRIMARY",
+      "rows": 1,
+      "Extra": "Using where"
+    }
+  ],
+  "reconciliation": {
+    "journals": [
+      {
+        "table": "market_order",
+        "type": "ALL",
+        "key": null,
+        "rows": 49,
+        "Extra": null
+      },
+      {
+        "table": "market_listing",
+        "type": "eq_ref",
+        "key": "PRIMARY",
+        "rows": 1,
+        "Extra": null
+      },
+      {
+        "table": "market_journalentry",
+        "type": "ref",
+        "key": "journal_one_kind_per_order",
+        "rows": 2,
+        "Extra": null
+      }
+    ],
+    "postings": [
+      {
+        "table": "market_ledgeraccount",
+        "type": "ALL",
+        "key": null,
+        "rows": 4,
+        "Extra": null
+      },
+      {
+        "table": "market_posting",
+        "type": "ref",
+        "key": "market_posting_account_id_6e5cb3ae_fk_market_ledgeraccount_id",
+        "rows": 59,
+        "Extra": "Using where"
+      }
+    ]
+  }
+}

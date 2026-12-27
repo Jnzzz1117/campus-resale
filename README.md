@@ -32,7 +32,7 @@ flowchart LR
 - [Phase 2 设计](docs/phase-2-design.md) · [复式账本](docs/ledger.md) · [Outbox](docs/outbox.md) · [对账明细](docs/phase-2-reconcile.json)
 - [账本验收](docs/phase-2-1-ledger.md) · [支付验收](docs/phase-2-2-payments.md) · [Outbox 验收](docs/phase-2-3-outbox.md) · [对账验收](docs/phase-2-4-reconcile.md) · [真实演示](docs/phase-2-5-interfaces.md) · [最终验收](docs/phase-2-6-docs.md)
 
-- [Phase 3 设计](docs/phase-3-design.md) · [指标与结构化日志](docs/phase-3-1-observability.md) · [监控与告警](docs/phase-3-2-monitoring.md)
+- [Phase 3 设计](docs/phase-3-design.md) · [指标与结构化日志](docs/phase-3-1-observability.md) · [监控与告警](docs/phase-3-2-monitoring.md) · [规模压测](docs/phase-3-3-loadtest.md)
 
 ## 技术栈
 

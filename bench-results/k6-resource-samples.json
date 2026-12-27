@@ -1,0 +1,128 @@
+[
+  {
+    "vus": 50,
+    "bench_run": "9ab324c209f4471d89753ca33b217ed0",
+    "samples": [
+      [
+        {
+          "Name": "shiji-web-1",
+          "CPUPerc": "126.42%",
+          "MemUsage": "128.9MiB / 7.406GiB"
+        },
+        {
+          "Name": "shiji-db-1",
+          "CPUPerc": "2.77%",
+          "MemUsage": "556.7MiB / 7.406GiB"
+        }
+      ],
+      [
+        {
+          "Name": "shiji-web-1",
+          "CPUPerc": "144.15%",
+          "MemUsage": "131.5MiB / 7.406GiB"
+        },
+        {
+          "Name": "shiji-db-1",
+          "CPUPerc": "6.74%",
+          "MemUsage": "556.5MiB / 7.406GiB"
+        }
+      ],
+      [
+        {
+          "Name": "shiji-web-1",
+          "CPUPerc": "128.41%",
+          "MemUsage": "133.4MiB / 7.406GiB"
+        },
+        {
+          "Name": "shiji-db-1",
+          "CPUPerc": "1.94%",
+          "MemUsage": "557MiB / 7.406GiB"
+        }
+      ]
+    ]
+  },
+  {
+    "vus": 150,
+    "bench_run": "83fc1c032088401db87ae6769114ce07",
+    "samples": [
+      [
+        {
+          "Name": "shiji-web-1",
+          "CPUPerc": "149.80%",
+          "MemUsage": "178.2MiB / 7.406GiB"
+        },
+        {
+          "Name": "shiji-db-1",
+          "CPUPerc": "9.05%",
+          "MemUsage": "557.3MiB / 7.406GiB"
+        }
+      ],
+      [
+        {
+          "Name": "shiji-web-1",
+          "CPUPerc": "130.24%",
+          "MemUsage": "166.8MiB / 7.406GiB"
+        },
+        {
+          "Name": "shiji-db-1",
+          "CPUPerc": "2.49%",
+          "MemUsage": "557.5MiB / 7.406GiB"
+        }
+      ],
+      [
+        {
+          "Name": "shiji-web-1",
+          "CPUPerc": "118.66%",
+          "MemUsage": "166.5MiB / 7.406GiB"
+        },
+        {
+          "Name": "shiji-db-1",
+          "CPUPerc": "0.80%",
+          "MemUsage": "557.8MiB / 7.406GiB"
+        }
+      ]
+    ]
+  },
+  {
+    "vus": 500,
+    "bench_run": "592efac5cab74bd6997af0205fd7263c",
+    "samples": [
+      [
+        {
+          "Name": "shiji-web-1",
+          "CPUPerc": "125.68%",
+          "MemUsage": "216.8MiB / 7.406GiB"
+        },
+        {
+          "Name": "shiji-db-1",
+          "CPUPerc": "2.19%",
+          "MemUsage": "562.6MiB / 7.406GiB"
+        }
+      ],
+      [
+        {
+          "Name": "shiji-web-1",
+          "CPUPerc": "137.42%",
+          "MemUsage": "235.1MiB / 7.406GiB"
+        },
+        {
+          "Name": "shiji-db-1",
+          "CPUPerc": "1.30%",
+          "MemUsage": "561.5MiB / 7.406GiB"
+        }
+      ],
+      [
+        {
+          "Name": "shiji-web-1",
+          "CPUPerc": "121.49%",
+          "MemUsage": "224MiB / 7.406GiB"
+        },
+        {
+          "Name": "shiji-db-1",
+          "CPUPerc": "1.70%",
+          "MemUsage": "602.1MiB / 7.406GiB"
+        }
+      ]
+    ]
+  }
+]
