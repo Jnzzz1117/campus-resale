@@ -59,7 +59,6 @@ jobs:
       MYSQL_USER: shiji
       MYSQL_PASSWORD: ci-mysql-app
       MYSQL_HOST: 127.0.0.1
-      MYSQL_PORT: ${{ job.services.mysql.ports[3306] }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -74,6 +73,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y default-libmysqlclient-dev pkg-config
       - run: python -m pip install -r requirements.txt
       - run: python manage.py test market --verbosity 2
+        env:
+          MYSQL_PORT: ${{ job.services.mysql.ports[3306] }}
 
   frontend:
     runs-on: ubuntu-latest
