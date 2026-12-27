@@ -47,7 +47,7 @@ stateDiagram-v2
   Cancelled --> [*]
 ```
 
-预订将商品从在售置为预订。确认交接后商品售出，取消则释放商品并更新版本号。重复预订和重复状态操作按服务层规则返回已有结果。MySQL 上的生成列唯一索引限制同一商品的有效订单。
+预订将商品从在售置为预订，支付状态单独记录。确认交接后商品售出，取消则释放商品并更新版本号。重复预订和重复状态操作按服务层规则返回已有结果。MySQL 上的生成列唯一索引限制同一商品的有效订单。
 
 ## 数据关系
 
@@ -74,19 +74,40 @@ sequenceDiagram
   participant W as API / 订单服务
   participant D as MySQL
   participant C as Redis 缓存
+  participant O as Outbox 中继
   participant L as Redis Channels
   participant S as 已授权的 WebSocket
   U->>W: 发起订单、留言或状态操作
-  W->>D: 校验权限与状态，事务写入
+  W->>D: 校验权限与状态，交易与 Outbox 事件一起提交
   D-->>W: 提交成功
   opt 商品列表变化
     W->>C: on_commit 更新列表版本
   end
-  opt 有订单更新事件
-    W->>L: on_commit 推送订单组事件
+  opt 有订单状态事件
+    O->>D: 读取事件并去重
+    O->>L: 推送订单组事件
     L-->>S: order_changed
     S->>W: 客户端重查订单
   end
 ```
 
-过期订单由同一服务层处理，Worker 与 Web 可通过共享通道层互通。WebSocket 断线重连后，界面重新读取订单。Redis 不可用时的缓存降级不会撤销已经提交的交易。
+未付款订单超期由同一服务层处理。订单留言依然通过 on_commit 通知，Worker 与 Web 可通过共享通道层互通。WebSocket 断线重连后，界面重新读取订单。Redis 不可用时的缓存降级不会撤销已经提交的交易。
+
+## 模拟支付、账本与 Outbox
+
+```mermaid
+flowchart TD
+  reserve["预订商品"] --> pending["买家发起模拟付款"]
+  pending --> callback["验签并幂等处理回调"]
+  callback -->|"订单仍待交接"| held["托管中，记付款凭证"]
+  callback -->|"订单已取消"| late["记付款及退款凭证"]
+  held -->|"卖家确认交接"| release["放款，记录净额和手续费"]
+  held -->|"交易方取消"| refund["退款，冲回托管"]
+  release --> tx["事务内记录 Outbox"]
+  refund --> tx
+  late --> tx
+  held --> tx
+  tx --> relay["中继与投递记录"]
+  relay --> ws["订单 WebSocket 刷新"]
+  relay --> metrics["日指标"]
+```

@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "checks": {
+    "journal_balanced": {
+      "passed": true,
+      "details": []
+    },
+    "account_balance": {
+      "passed": true,
+      "details": []
+    },
+    "escrow_liability": {
+      "passed": true,
+      "details": []
+    },
+    "gateway_clearing": {
+      "passed": true,
+      "details": []
+    },
+    "revenue_fees": {
+      "passed": true,
+      "details": []
+    },
+    "wallet_balances": {
+      "passed": true,
+      "details": []
+    },
+    "order_payment_consistency": {
+      "passed": true,
+      "details": []
+    },
+    "daily_metrics": {
+      "passed": true,
+      "details": []
+    }
+  },
+  "warnings": [],
+  "summary": {
+    "payments": 48,
+    "journals": 96,
+    "paid_count": 48,
+    "released_count": 47,
+    "refund_count": 1,
+    "escrow": "0.00",
+    "revenue": "222.40",
+    "gateway_clearing": "4448.00",
+    "wallets": {
+      "user:1:wallet": "4225.60"
+    }
+  }
+}

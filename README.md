@@ -1,10 +1,11 @@
+[![CI](https://github.com/Jnzzz1117/campus-resale/actions/workflows/ci.yml/badge.svg)](https://github.com/Jnzzz1117/campus-resale/actions/workflows/ci.yml)
+
 # 拾集 · 校园二手交易与智能帮卖平台
 
 面向校园场景的全栈交易应用，支持单件商品的并发预订、实时订单和本地模型帮卖。
 
-![CI 徽章占位](https://img.shields.io/badge/CI-pending-lightgrey)
-
-- 商品发布、筛选、预订、面交留言，以及逾期关单。
+- 商品发布、筛选、预订、面交留言，以及未付款订单的超时关单。
+- 模拟担保支付、复式记账、Outbox 订单通知及对账。
 - 公开商品列表缓存、相似成交检索和可追溯建议价。
 - 从图文生成草稿、多轮只读工具调用和卖家确认发布。
 
@@ -22,11 +23,14 @@ flowchart LR
 
 ## 文档索引
 
-- [架构与五张流程图](docs/architecture.md)
+- [架构与流程图](docs/architecture.md)
 - ADR [基础设施](docs/adr/0001-mysql-redis-celery-channels.md)、[版本化缓存](docs/adr/0002-versioned-catalog-cache.md)、[本地模型与规则兜底](docs/adr/0003-local-model-and-rule-fallback.md)
 - [Phase 1 设计](docs/phase-1-design.md) · [工具链](docs/phase-1-1-toolchain.md) · [覆盖率](docs/phase-1-2-coverage.md) · [CI](docs/phase-1-3-ci.md)
 - [生产化](docs/phase-1-4-production.md) · [恢复演练](docs/phase-1-5-backup.md) · [文档与最终验收](docs/phase-1-6-documentation.md)
 - [备份恢复手册](docs/runbook.md) · [Redis 压测](bench-results/catalog.json) · [帮卖评测](docs/sell-agent-eval.md) · [定价评测](docs/pricing-eval.md)
+
+- [Phase 2 设计](docs/phase-2-design.md) · [复式账本](docs/ledger.md) · [Outbox](docs/outbox.md) · [对账明细](docs/phase-2-reconcile.json)
+- [账本验收](docs/phase-2-1-ledger.md) · [支付验收](docs/phase-2-2-payments.md) · [Outbox 验收](docs/phase-2-3-outbox.md) · [对账验收](docs/phase-2-4-reconcile.md) · [真实演示](docs/phase-2-5-interfaces.md) · [最终验收](docs/phase-2-6-docs.md)
 
 ## 技术栈
 
@@ -94,11 +98,46 @@ MySQL 使用生成列，在待交接或已完成时存储商品 ID，在取消�
 首次演示创建 9 件在售商品、45 笔模拟成交和两个无密码演示账号。重新启动会保留之前的交易。
 
 1. **看定价。** 点「定价参考」，保留默认的头戴式蓝牙耳机、数码配件、成色良好和模拟数据，点击「计算参考价」。观察名称相似度、成交日期和参考中位价。在这里可以把商品名、分类、成色和建议价格带到发布表单中，最后由卖家确认发布。
-2. **做一次预订。** 点击「登录 → 体验买家」，打开一件在售的模拟商品，点击「预订这件商品」。在订单页面给对方留言，例如「周五 17 点图书馆东门见」。
-3. **切换到卖家。** 在同一订单中点「切换到卖家视角」。确认交接后，订单显示「已完成」，商品从在售列表消失。想重复演示，可在交接前选择取消，商品立即回到集市。
+2. **做一次预订。** 点击「登录 → 体验买家」，打开一件在售的模拟商品，点击「预订这件商品」。在订单页面点「去支付（演示）」后给对方留言，例如「周五 17 点图书馆东门见」。
+3. **切换到卖家。** 在同一订单中点「切换到卖家视角」。确认交接后，订单显示「已完成 · 已放款」，在卖家钱包可查看净入账。另选一件商品演示付款后取消，订单会显示「已取消 · 已退款」，商品回到集市。
 4. **自己发布。** 选择「发布闲置」，填写商品信息和可选照片，发布后从「我的发布」下架或重新上架。「我的订单」可以切换买入、卖出。普通账号可通过注册创建，买卖双方使用各自账号。两个演示账号共用本地演示数据。
 
 已成交的演示商品会保留成交状态。历史定价样本单独展示在定价结果里。经典版要另开一个空的演示库时，可在项目目录下用 PowerShell 给本次启动指定一个新文件，例如 `$env:MARKET_DB_PATH = "$($PWD.Path)\fresh-demo.sqlite3"`。先停止占用端口的服务，再在同一个终端执行 `.\start-classic.cmd`。
+
+## 担保交易与账本
+
+本地 mockpay 用签名回调模拟资金进托管。买家支付后，卖家确认交接即在同一数据库事务中放款并扣除 5% 模拟手续费。已付款订单取消时原路模拟退款。迟到的成功回调进入自动退款路径。订单仍为原有三态，支付状态独立保存。
+
+```mermaid
+stateDiagram-v2
+  [*] --> Pending: 买家发起
+  Pending --> Held: 回调验签成功
+  Pending --> Failed: 未付款取消或超时
+  Pending --> Refunded: 订单已取消且收到迟到回调
+  Failed --> Refunded: 迟到回调自动退款
+  Held --> Released: 卖家确认交接
+  Held --> Refunded: 取消后自动退款
+```
+
+| 方法与路径 | 用途 |
+|---|---|
+| POST `/api/v1/orders/{id}/payments/` | 买家创建或复用待支付记录 |
+| POST `/api/v1/orders/{id}/pay/` | 演示模式下由买家触发模拟成功回调 |
+| POST `/api/v1/payments/mockpay/webhook/` | 按原始请求字节验签，重复事件只处理一次 |
+| GET `/api/v1/wallet/` | 读取当前账号的模拟余额与最近分录 |
+
+订单详情带 `payment` 字段。原有列表格式和三种订单状态保持兼容。状态通知经 Outbox 中继传递，留言仍使用提交后通知。详见 [账本](docs/ledger.md)、[Outbox](docs/outbox.md) 与 [ADR 0004](docs/adr/0004-escrow-ledger-outbox.md)。
+
+升级旧库后可先预览历史结算，再补录并检查账实。
+
+```powershell
+docker compose exec -T web python manage.py backfill_legacy_settlements --dry-run
+docker compose exec -T web python manage.py backfill_legacy_settlements
+docker compose exec -T web python manage.py process_outbox
+docker compose exec -T web python manage.py reconcile_ledger --strict
+```
+
+卖家可在「我的发布 → 我的钱包」查看模拟净入账。演示验证采用两笔订单，结果见 [接口与真实演示](docs/phase-2-5-interfaces.md)。
 
 ## 智能帮卖 Agent
 
@@ -161,10 +200,10 @@ py -3.13 -m venv .venv
 | 发布 | 卖家 | 新增在售商品 | 无 |
 | 下架或恢复 | 卖家 | 在售与已下架之间切换 | 无 |
 | 预订 | 买家 | 在售 → 已预订 | 新增待交接订单并记录约定价 |
-| 取消 | 任一交易方 | 已预订 → 在售 | 待交接 → 已取消 |
-| 确认交接 | 卖家 | 已预订 → 已售出 | 待交接 → 已完成 |
+| 取消 | 任一交易方 | 已预订 → 在售 | 待交接 → 已取消，已付款时模拟退款 |
+| 确认交接 | 卖家 | 已预订 → 已售出 | 已付款的待交接订单 → 已完成并模拟放款 |
 
-SQLite 使用 IMMEDIATE 事务，写操作会排队。数据库唯一约束处理最后一道一致性检查。这个实现适用于本机演示和小规模验证，大量并发写入时 SQLite 的写锁会成为限制。交易双方在校园内面交、自行结算，平台记录交接状态。
+SQLite 使用 IMMEDIATE 事务，写操作会排队。数据库唯一约束处理最后一道一致性检查。这个实现适用于本机演示和小规模验证，大量并发写入时 SQLite 的写锁会成为限制。交易双方在校园内面交，平台通过模拟通道演示款项托管和结算。
 
 ### 定价计算
 
@@ -189,6 +228,8 @@ GitHub Actions 定义了 Ruff、SQLite 覆盖率、MySQL 8.4、Vue 构建和镜�
 
 Phase 1 最终行覆盖率为 90.06%（1866/2072 行），详见 [最终结果](docs/phase-1-6-documentation.md)。
 
+Phase 2 最终运行 85 项测试，行覆盖率 91.45%（2876/3145 行）。见 [最终证据](docs/phase-2-6-docs.md)。
+
 ## 自动化测试
 
 ```powershell
@@ -211,6 +252,9 @@ Phase 1 最终行覆盖率为 90.06%（1866/2072 行），详见 [最终结果](
 
 ## 已知限制
 
+- mockpay 仅用于模拟。卖家钱包记录模拟入账，当前无提现入口。
+- 已付款的订单不自动过期，买家或卖家取消时直接执行模拟退款。
+
 - 定价基于字符二元组的字面匹配，可能漏掉同义描述，也无法判断型号或配置差异。
 - 演示成交由固定规则生成，适用于复现功能。真实市场价格误差需要独立的标注数据。
 - 本地模型容器以 `--parallel 1` 运行，只有一个推理槽位。
@@ -220,7 +264,7 @@ Phase 1 最终行覆盖率为 90.06%（1866/2072 行），详见 [最终结果](
 
 ## 生产化部署
 
-演示版与生产覆盖层使用独立 Compose 项目和数据卷。生成一次生产环境的随机凭据，再启动本机 HTTPS 基线。
+演示版与生产覆盖层使用独立 Compose 项目和数据卷。初次部署或升级时运行初始化命令，其中新增的模拟签名密钥会写入现有生产配置，随后启动本机 HTTPS 基线。
 
 ```powershell
 .\.venv\Scripts\python.exe ops/init_prod_env.py
