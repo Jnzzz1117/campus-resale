@@ -190,13 +190,20 @@ GitHub Actions 定义了 Ruff、SQLite 覆盖率、MySQL 8.4、Vue 构建和镜�
 - 经典版 SQLite 适合本机教学和演示。全栈版以 MySQL 验证交易。
 - DRF 缓存限流适合控制一般用量，高并发下的计数有误差。Redis 不可用时，普通 API 可继续工作，草稿创建返回 HTTP 503。
 
-## 生产化清单
+## 生产化部署
 
-- 设置 `MARKET_DEBUG=0`，给 `MARKET_SECRET_KEY` 配置独立的强随机值，通过部署环境注入。设置真实域名白名单。
-- 设置 `MARKET_DEMO=0` 并关闭 `MARKET_BENCHMARK`。部署前确定生产数据和演示数据的隔离方式。
-- 用 HTTPS 反向代理转发 HTTP 和 WebSocket，并设置正确的可信源及代理头。限制 MySQL、Redis 和模型服务的网络访问范围。
-- 根据容量测试配置多个 Daphne 进程，由反代分配流量。实例间共享所需的 Redis、数据库与媒体存储，保留独立的 Celery Worker 和单个 Beat 调度器。
-- 按设备容量设置模型并发、排队上限和超时，本机预设为单推理槽位。验证限流、超载时的降级和服务监控。
+演示版与生产覆盖层使用独立 Compose 项目和数据卷。生成一次生产环境的随机凭据，再启动本机 HTTPS 基线。
+
+```powershell
+.\.venv\Scripts\python.exe ops/init_prod_env.py
+docker compose -f compose.yml -f compose.prod.yml up -d --build --wait
+curl.exe -kfsS https://127.0.0.1:8443/api/v1/health/
+```
+
+- 应用使用 Uvicorn 多进程 ASGI。Uvicorn 负责多 worker，额外的 websockets 包提供 WebSocket 协议支持。演示版仍使用 Daphne。
+- Nginx 在 `127.0.0.1:8088` 接 HTTP，在 `127.0.0.1:8443` 接 HTTPS。容器内使用 80 与 443，其余服务只通过隔离网络访问。可通过 `--profile model` 启动同网络的模型。
+- 初始化命令将强随机密钥与数据库口令写入忽略的 `ops-data/prod.env`，证书私钥保存在 Docker 命名卷中。生产覆盖层关闭 DEBUG、演示登录与压测，限定本机主机名。
+- 自签证书用于本机验收。实际对外部署需配置正式域名和可信证书，并按负载测量确定进程数及模型排队策略。见 [1.4 HTTPS 和 WebSocket 验收](docs/phase-1-4-production.md)。
 
 ## 目录
 
