@@ -102,6 +102,7 @@ TEMPLATES[0]["OPTIONS"]["context_processors"].append("market.context.demo_mode")
 SELL_MODEL_ORIGIN = os.environ.get("SELL_MODEL_ORIGIN", "http://127.0.0.1:8097")
 SELL_MODEL_NAME = "Qwen3.5-0.8B"
 SELL_MODEL_TIMEOUT = 60
+SELL_TOOL_CALLING = os.environ.get("SELL_TOOL_CALLING") == "1"
 
 REDIS_URL = os.environ.get("MARKET_REDIS_URL", "")
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache",

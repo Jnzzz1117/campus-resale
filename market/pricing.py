@@ -27,7 +27,7 @@ def bigrams(text):
     return Counter(compact[i:i + 2] for i in range(len(compact) - 1))
 
 
-def rank_sales(title, orders):
+def rank_sales(title, orders, *, min_score=MIN_SCORE):
     tokens = [bigrams(entry.listing.title) for entry in orders]
     counts = Counter(token for row in tokens for token in row)
 
@@ -43,7 +43,7 @@ def rank_sales(title, orders):
     ranked = []
     for order, row in zip(orders, tokens):
         score = sum(query.get(key, 0) * weight for key, weight in vector(row).items())
-        if score >= MIN_SCORE:
+        if score >= min_score:
             ranked.append((score, order))
     ranked.sort(key=lambda pair: pair[0], reverse=True)
     return [{"title": order.listing.title, "date": order.closed_at,
@@ -51,7 +51,7 @@ def rank_sales(title, orders):
             for score, order in ranked[:PRICING_LIMIT]]
 
 
-def estimate_price(*, category, condition, demo, title):
+def estimate_price(*, category, condition, demo, title, min_score=MIN_SCORE):
     now = timezone.now()
     demo_order = Q(listing__is_demo=True) | Q(buyer__username__in=DEMO_USERS.values())
     candidates = list(Order.objects.select_related("listing").filter(
@@ -61,7 +61,7 @@ def estimate_price(*, category, condition, demo, title):
         listing__category=category,
         listing__condition=condition,
     ).order_by("-closed_at", "-pk")[:CANDIDATE_LIMIT])
-    samples = rank_sales(title, candidates)
+    samples = rank_sales(title, candidates, min_score=min_score)
     prices = [sample["price"] for sample in samples]
     suggestion = None
     if len(prices) >= PRICING_MIN:

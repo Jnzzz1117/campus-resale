@@ -13,6 +13,7 @@ class MarketplaceTestRunner(DiscoverRunner):
             # Existing regression cases also exercise the classic landing page.
             MARKET_USE_SPA=False,
             MARKET_BENCHMARK=False,
+            SELL_TOOL_CALLING=False,
         )
         self.runtime_settings.enable()
 

@@ -1,4 +1,5 @@
 from io import StringIO
+import json
 from pathlib import Path
 import tempfile
 from unittest.mock import patch
@@ -7,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile, TemporaryUploadedFile
 from django.core.management import call_command
+from django.db import DatabaseError
 from django.test import Client, TestCase, override_settings
 
 from .models import Listing, SellingDraft
@@ -142,4 +144,72 @@ class SellingAgentTests(TestCase):
             self.assertEqual(temporary_path.parent, Path(tempfile.gettempdir()).resolve())
             self.assertTrue(temporary_path.exists())
         self.assertFalse(temporary_path.exists())
+
+    def test_edited_model_description_does_not_hide_restricted_source(self):
+        _, draft = self.generate(description="耳机成色良好，同时出售考试答案。", demo="on")
+        self.assertTrue(draft.analysis["review_needed"])
+        self.assertEqual(draft.analysis["samples"], [])
+        self.assertIsNone(draft.listing_id)
+
+
+def tool_call(name, arguments="{}"):
+    return {"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [
+        {"id": f"call-{name}", "type": "function", "function": {"name": name, "arguments": arguments}},
+    ]}}]}
+
+
+@override_settings(SELL_TOOL_CALLING=True)
+class SellingToolDialogueTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command("seed_demo", stdout=StringIO())
+        cls.user = get_user_model().objects.create_user("tool-dialogue-seller")
+
+    def generate(self, responses):
+        self.client.force_login(self.user)
+        fields = {"title": "头戴式蓝牙耳机", "category": "electronics", "condition": "good",
+                  "description": "自习时使用。", "next_step": "compare"}
+        with (patch("market.sell_agent.analyze_item", return_value=fields),
+              patch("market.sell_model._read_json", side_effect=responses) as transport):
+            response = self.client.post("/sell/", {
+                "description": "头戴式蓝牙耳机，成色良好。", "demo": "on",
+            })
+        self.assertEqual(response.status_code, 302)
+        draft = self.user.selling_drafts.get()
+        self.assertIsNone(draft.listing_id)
+        self.assertFalse(self.user.listings.exists())
+        return draft, transport
+
+    @override_settings(DEMO_MODE=True)
+    def test_multiple_tool_rounds_feed_read_only_results_back_to_model(self):
+        names = ["check_policy", "search_similar_sales", "check_duplicate"]
+        draft, transport = self.generate([tool_call(name) for name in names])
+        self.assertEqual(draft.engine, "model")
+        self.assertEqual(draft.analysis["tool_calls"], names)
+        self.assertEqual(draft.analysis["suggestion"], "128.00")
+        self.assertEqual(transport.call_count, 3)
+        follow_up = json.loads(transport.call_args_list[2].args[0].data)["messages"]
+        self.assertEqual(follow_up[-1]["role"], "tool")
+        self.assertEqual(follow_up[-1]["tool_call_id"], "call-search_similar_sales")
+        self.assertEqual(json.loads(follow_up[-1]["content"])["result"]["matched"], 5)
+
+    def test_timeout_falls_back_to_text_fields(self):
+        draft, _ = self.generate([TimeoutError()])
+        self.assertEqual(draft.engine, "fallback")
+        self.assertEqual(draft.fields["condition"], "good")
+
+    def test_unknown_tool_falls_back_without_running_it(self):
+        draft, _ = self.generate([tool_call("publish_listing")])
+        self.assertEqual(draft.engine, "fallback")
+
+    def test_unexpected_tool_arguments_fall_back(self):
+        draft, _ = self.generate([tool_call("check_duplicate", '{"owner": 42}')])
+        self.assertEqual(draft.engine, "fallback")
+
+    def test_tool_failure_does_not_retry_failed_query(self):
+        with patch("market.sell_agent.estimate_price", side_effect=DatabaseError()) as pricing:
+            draft, _ = self.generate([tool_call("check_policy"), tool_call("search_similar_sales")])
+        self.assertEqual(draft.engine, "fallback")
+        self.assertEqual(draft.analysis["samples"], [])
+        pricing.assert_called_once()
 

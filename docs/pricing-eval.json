@@ -1,0 +1,286 @@
+{
+  "measured_at_utc": "2026-12-27T04:13:21.748530+00:00",
+  "dataset": "local_simulated_sales",
+  "default_min_score": 0.16,
+  "cases": [
+    {
+      "title": "头戴式蓝牙耳机",
+      "category": "electronics",
+      "condition": "good",
+      "results": [
+        {
+          "min_score": 0.1,
+          "candidates": 10,
+          "matches": 5,
+          "suggested_cny": "128.00"
+        },
+        {
+          "min_score": 0.16,
+          "candidates": 10,
+          "matches": 5,
+          "suggested_cny": "128.00"
+        },
+        {
+          "min_score": 0.22,
+          "candidates": 10,
+          "matches": 5,
+          "suggested_cny": "128.00"
+        },
+        {
+          "min_score": 0.3,
+          "candidates": 10,
+          "matches": 5,
+          "suggested_cny": "128.00"
+        }
+      ]
+    },
+    {
+      "title": "蓝牙耳机",
+      "category": "electronics",
+      "condition": "good",
+      "results": [
+        {
+          "min_score": 0.1,
+          "candidates": 10,
+          "matches": 5,
+          "suggested_cny": "128.00"
+        },
+        {
+          "min_score": 0.16,
+          "candidates": 10,
+          "matches": 5,
+          "suggested_cny": "128.00"
+        },
+        {
+          "min_score": 0.22,
+          "candidates": 10,
+          "matches": 5,
+          "suggested_cny": "128.00"
+        },
+        {
+          "min_score": 0.3,
+          "candidates": 10,
+          "matches": 5,
+          "suggested_cny": "128.00"
+        }
+      ]
+    },
+    {
+      "title": "降噪头戴耳麦",
+      "category": "electronics",
+      "condition": "good",
+      "results": [
+        {
+          "min_score": 0.1,
+          "candidates": 10,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.16,
+          "candidates": 10,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.22,
+          "candidates": 10,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.3,
+          "candidates": 10,
+          "matches": 0,
+          "suggested_cny": null
+        }
+      ]
+    },
+    {
+      "title": "奶油绿机械键盘",
+      "category": "electronics",
+      "condition": "like_new",
+      "results": [
+        {
+          "min_score": 0.1,
+          "candidates": 5,
+          "matches": 5,
+          "suggested_cny": "145.00"
+        },
+        {
+          "min_score": 0.16,
+          "candidates": 5,
+          "matches": 5,
+          "suggested_cny": "145.00"
+        },
+        {
+          "min_score": 0.22,
+          "candidates": 5,
+          "matches": 5,
+          "suggested_cny": "145.00"
+        },
+        {
+          "min_score": 0.3,
+          "candidates": 5,
+          "matches": 5,
+          "suggested_cny": "145.00"
+        }
+      ]
+    },
+    {
+      "title": "暖光宿舍台灯",
+      "category": "dorm",
+      "condition": "good",
+      "results": [
+        {
+          "min_score": 0.1,
+          "candidates": 5,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.16,
+          "candidates": 5,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.22,
+          "candidates": 5,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.3,
+          "candidates": 5,
+          "matches": 0,
+          "suggested_cny": null
+        }
+      ]
+    },
+    {
+      "title": "录音笔",
+      "category": "electronics",
+      "condition": "good",
+      "results": [
+        {
+          "min_score": 0.1,
+          "candidates": 10,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.16,
+          "candidates": 10,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.22,
+          "candidates": 10,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.3,
+          "candidates": 10,
+          "matches": 0,
+          "suggested_cny": null
+        }
+      ]
+    },
+    {
+      "title": "头戴无线蓝牙耳机新款",
+      "category": "electronics",
+      "condition": "good",
+      "results": [
+        {
+          "min_score": 0.1,
+          "candidates": 10,
+          "matches": 5,
+          "suggested_cny": "128.00"
+        },
+        {
+          "min_score": 0.16,
+          "candidates": 10,
+          "matches": 5,
+          "suggested_cny": "128.00"
+        },
+        {
+          "min_score": 0.22,
+          "candidates": 10,
+          "matches": 2,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.3,
+          "candidates": 10,
+          "matches": 0,
+          "suggested_cny": null
+        }
+      ]
+    },
+    {
+      "title": "头戴双模电竞耳机",
+      "category": "electronics",
+      "condition": "good",
+      "results": [
+        {
+          "min_score": 0.1,
+          "candidates": 10,
+          "matches": 5,
+          "suggested_cny": "128.00"
+        },
+        {
+          "min_score": 0.16,
+          "candidates": 10,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.22,
+          "candidates": 10,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.3,
+          "candidates": 10,
+          "matches": 0,
+          "suggested_cny": null
+        }
+      ]
+    },
+    {
+      "title": "键盘保护套奶油绿款",
+      "category": "electronics",
+      "condition": "like_new",
+      "results": [
+        {
+          "min_score": 0.1,
+          "candidates": 5,
+          "matches": 3,
+          "suggested_cny": "145.00"
+        },
+        {
+          "min_score": 0.16,
+          "candidates": 5,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.22,
+          "candidates": 5,
+          "matches": 0,
+          "suggested_cny": null
+        },
+        {
+          "min_score": 0.3,
+          "candidates": 5,
+          "matches": 0,
+          "suggested_cny": null
+        }
+      ]
+    }
+  ]
+}

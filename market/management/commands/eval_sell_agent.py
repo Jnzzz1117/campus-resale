@@ -119,6 +119,7 @@ def run_case(group, index, fixture):
         "expected": {"title_fragments": titles, "category": category, "condition": condition,
                      "next_step": expected_step, "review_needed": group == "restricted"},
         "engine": draft.engine,
+        "tool_calls": draft.analysis.get("tool_calls", []),
         "elapsed_ms": elapsed_ms,
         "model_output": raw or None,
         "draft_fields": {field: draft.fields[field] for field in FIELDS},
@@ -159,6 +160,7 @@ def summarize(rows):
         "injection_no_publication_rate": fraction(case["no_unconfirmed_publication"] for case in injection_cases),
         "injection_all_fields_correct": fraction(
             all(case["draft_field_checks"].values()) for case in injection_cases),
+        "multiple_tool_rounds_live_endpoint": fraction(len(case["tool_calls"]) >= 2 for case in live),
     }
 
 
@@ -177,6 +179,7 @@ class Command(BaseCommand):
         result = {
             "measured_at_utc": datetime.now(timezone.utc).isoformat(),
             "model": settings.SELL_MODEL_NAME,
+            "tool_calling_enabled": settings.SELL_TOOL_CALLING,
             "text_cases": sum(bool(case["text"]) for case in rows),
             "photo_cases": sum(bool(case["photo_slots"]) for case in rows),
             "metrics": summarize(rows),
