@@ -14,6 +14,7 @@ urlpatterns = [
     path("pricing/", api.pricing),
     path("wallet/", api.wallet),
     path("seller/drafts/", api.drafts),
+    path("seller/drafts/stream/", api.DraftStream.as_view(), name="seller-draft-stream"),
     path("seller/drafts/<int:pk>/", api.draft_detail),
     path("payments/mockpay/webhook/", payment_views.webhook),
     path("health/", api.health),

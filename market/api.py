@@ -12,9 +12,11 @@ from redis.exceptions import RedisError
 from rest_framework import status, viewsets
 from rest_framework.decorators import action, api_view, parser_classes, permission_classes, throttle_classes
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.negotiation import DefaultContentNegotiation
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .api_serializers import (
     DraftInput,
@@ -45,6 +47,7 @@ from .pricing import PRICING_DAYS, PRICING_MIN, estimate_price
 from .sell_agent import demo_example, infer_demo, marketplace_checks, start_draft
 from .sell_forms import SellInputForm, SellReviewForm
 from .sell_model import model_ready
+from .sell_stream import stream_draft
 from .sell_views import publish_draft
 from .services import (
     OrderConflict,
@@ -389,6 +392,11 @@ def drafts(request):
                 ],
             }
         )
+    result = start_draft(request.user, *draft_payload(request))
+    return private(serialize_draft(result), status=201)
+
+
+def draft_payload(request):
     example = request.data.get("mode") == "example"
     if example:
         if not settings.DEMO_MODE:
@@ -400,8 +408,27 @@ def drafts(request):
         text = data["description"]
         photo = data["photo"].read() if data.get("photo") else None
         demo = infer_demo(request.user, data["demo"])
-    result = start_draft(request.user, text, photo, demo, example=example)
-    return private(serialize_draft(result), status=201)
+    return text, photo, demo, example
+
+
+class DraftStreamNegotiation(DefaultContentNegotiation):
+    def get_accept_list(self, request):
+        accepted = super().get_accept_list(request)
+        if any(value.split(";", 1)[0].strip().lower() == "text/event-stream" for value in accepted):
+            # The success response is streamed directly. Preflight errors use JSON.
+            return ["application/json"]
+        return accepted
+
+
+class DraftStream(APIView):
+    content_negotiation_class = DraftStreamNegotiation
+    parser_classes = [JSONParser, FormParser, MultiPartParser]
+    throttle_classes = [MarketplaceThrottle, DraftCreateThrottle]
+
+    @extend_schema(operation_id="stream_selling_draft", request=DraftInput, responses={200: OpenApiTypes.STR})
+    def post(self, request):
+        payload = draft_payload(request)
+        return stream_draft(request._request, request.user, payload)
 
 
 @extend_schema(methods=["GET"], operation_id="get_selling_draft", responses=OpenApiTypes.OBJECT)

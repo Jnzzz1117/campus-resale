@@ -57,6 +57,30 @@ EMBEDDING_DURATION = Histogram(
     "shiji_embedding_duration_seconds", "Embedding lookup duration", buckets=(*BUCKETS, 10, 30)
 )
 PRICING_RECALLS = Counter("shiji_pricing_recalls_total", "Completed price recalls", ["mode"])
+SELL_DRAFT_RUNS = Counter("shiji_sell_draft_runs_total", "Draft generation runs", ["engine", "outcome"])
+SELL_DRAFT_DURATION = Histogram(
+    "shiji_sell_draft_duration_seconds",
+    "Full draft generation duration",
+    ["engine"],
+    buckets=(*BUCKETS, 10, 30, 60),
+)
+SELL_TOOL_CALLS = Counter("shiji_sell_tool_calls_total", "Executed read-only draft tools", ["tool"])
+SELL_REVISIONS = Counter("shiji_sell_revisions_total", "Draft revision outcomes", ["outcome"])
+SELL_TOOL_LABELS = (
+    "check_policy",
+    "search_similar_sales",
+    "check_duplicate",
+    "get_market_stats",
+    "list_active_competition",
+)
+for engine in ("model", "fallback"):
+    SELL_DRAFT_DURATION.labels(engine)
+    for outcome in ("ok", "error"):
+        SELL_DRAFT_RUNS.labels(engine, outcome)
+for tool in (*SELL_TOOL_LABELS, "other"):
+    SELL_TOOL_CALLS.labels(tool)
+for outcome in ("ok", "rejected", "failed"):
+    SELL_REVISIONS.labels(outcome)
 OUTBOX_TOPICS = ("payment.held", "payment.released", "payment.refunded", "order.cancelled")
 for metric, labels in (
     (EMBEDDING_REQUESTS, ("ok", "error")),

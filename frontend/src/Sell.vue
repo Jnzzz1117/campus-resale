@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { api, dateLabel, loginUrl, session } from "./http.js";
+import { api, apiStream, dateLabel, loginUrl, session } from "./http.js";
 const id = useRoute().params.id;
 const router = useRouter();
 const draft = ref(null);
@@ -12,6 +12,7 @@ const fields = reactive({ title:"", category:"", condition:"", description:"", p
 const error = ref("");
 const busy = ref(false);
 const pending = ref("");
+const stages = ref([]);
 const confirmDuplicate = ref(false);
 const analysis = computed(() => draft.value?.analysis || {});
 const authUrl = computed(() => loginUrl(id ? "/app/sell/" + id + "/" : "/app/sell/"));
@@ -33,6 +34,8 @@ watch(() => session.user, async user => {
 }, {immediate:true});
 
 async function submit(mode) {
+  if (busy.value) return;
+  stages.value = [];
   busy.value = true;
   pending.value = mode === "manual" ? "正在发布…" : "正在本机识别商品和查询成交…";
   error.value = "";
@@ -51,7 +54,18 @@ async function submit(mode) {
         if (input.demo) body.set("demo", "on");
         if (input.photo) body.set("photo", input.photo);
       }
-      const value = await api("seller/drafts/", {body});
+      const streamed = await apiStream("seller/drafts/stream/", {
+        body,
+        onEvent(type, data) {
+          if (type === "stage") stages.value.push({ name: "识别商品", detail: data.detail, ms: data.ms });
+          if (type === "tool") stages.value.push({ name: data.label, detail: data.detail, ms: data.ms });
+          if (type === "draft") stages.value.push({ name: "保存草稿", detail: "草稿已保存。" });
+          if (type === "done" && data.ok && stages.value.length) {
+            stages.value[stages.value.length - 1].detail += " 全流程 " + data.total_ms + " ms。";
+          }
+        },
+      });
+      const value = streamed || await api("seller/drafts/", { body });
       router.push("/sell/" + value.id + "/");
     }
   } catch(e) { error.value = e.message; }
@@ -87,6 +101,12 @@ async function review(action) {
         <label v-if="session.demo" class="check"><input v-model="input.demo" type="checkbox">使用模拟成交</label>
         <ElButton type="primary" native-type="submit" :loading="busy">生成发布草稿</ElButton>
         <span v-if="pending" class="muted" role="status">{{ pending }}</span>
+        <ol v-if="stages.length" class="timeline" aria-live="polite">
+          <li v-for="(stage, index) in stages" :key="index">
+            <strong>{{ stage.name }} <span v-if="stage.ms != null">{{ stage.ms }} ms</span></strong>
+            <small>{{ stage.detail }}</small>
+          </li>
+        </ol>
       </form>
       <aside class="stack">
         <article v-if="session.demo" class="card">

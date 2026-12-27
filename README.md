@@ -34,7 +34,7 @@ flowchart LR
 
 - [Phase 3 设计](docs/phase-3-design.md) · [指标与结构化日志](docs/phase-3-1-observability.md) · [监控与告警](docs/phase-3-2-monitoring.md) · [规模压测](docs/phase-3-3-loadtest.md) · [最终验收](docs/phase-3-4-docs.md)
 
-- [Phase 4 语义定价](docs/phase-4-1-embedding-pricing.md) · [召回评测](docs/pricing-recall-eval.md)
+- [Phase 4 语义定价](docs/phase-4-1-embedding-pricing.md) · [召回评测](docs/pricing-recall-eval.md) · [SSE 与 HTTPS 实测](docs/phase-4-2-sse-streaming.md)
 
 ## 技术栈
 
@@ -155,6 +155,16 @@ docker compose exec -T web python manage.py reconcile_ledger --strict
 本机评测覆盖 30 条文本和 3 条图片。模型可用组 29/29 完成多轮工具调用，平均每条 1,961.06 ms。最终草稿字段正确 87/99，违规复核 6/6。6 条提示注入样例均未触发发布，其中 2 条仍有分类错误。主动断开模型的 4 条样例全部触发文字规则降级。见 [逐条结果与失败试验](docs/sell-agent-eval.md)。
 
 耳机演示会从 5 笔模拟成交得到 128 元的参考中位价。该价格来自检索结果，可以按样本手工复算。
+
+### 流式草稿进度
+
+「生成发布草稿」和「使用示例」会向 `POST /api/v1/seller/drafts/stream/` 发起带 CSRF 的请求。在页面上可以看到识别、工具执行与保存草稿的逐步结果。协议是 `stage → tool × N → draft → done`。浏览器不支持流或服务器在开始前返回非 200 时，使用同步草稿入口。
+
+```powershell
+.\.venv\Scripts\python.exe ops/sse_probe.py --base-url http://127.0.0.1:8096 --example --curl
+```
+
+本机探针、TLS 逐帧记录和异常处理见 [SSE 实测](docs/phase-4-2-sse-streaming.md)。
 
 ### 语义定价召回
 
