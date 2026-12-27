@@ -34,7 +34,7 @@ flowchart LR
 
 - [Phase 3 设计](docs/phase-3-design.md) · [指标与结构化日志](docs/phase-3-1-observability.md) · [监控与告警](docs/phase-3-2-monitoring.md) · [规模压测](docs/phase-3-3-loadtest.md) · [最终验收](docs/phase-3-4-docs.md)
 
-- [Phase 4 语义定价](docs/phase-4-1-embedding-pricing.md) · [召回评测](docs/pricing-recall-eval.md) · [SSE 与 HTTPS 实测](docs/phase-4-2-sse-streaming.md) · [工具、修订与评测](docs/phase-4-3-tools-multiturn.md)
+- [Phase 4 语义定价](docs/phase-4-1-embedding-pricing.md) · [召回评测](docs/pricing-recall-eval.md) · [SSE 与 HTTPS 实测](docs/phase-4-2-sse-streaming.md) · [工具、修订与评测](docs/phase-4-3-tools-multiturn.md) · [Phase 4 最终验收](docs/phase-4-4-docs.md)
 
 ## 技术栈
 
@@ -156,7 +156,27 @@ docker compose exec -T web python manage.py reconcile_ledger --strict
 
 耳机演示会从 5 笔模拟成交得到 128 元的参考中位价。该价格来自检索结果，可以按样本手工复算。
 
-审核页「继续调整」通过 `POST /api/v1/seller/drafts/<pk>/revise/` 生成白名单补丁并展示修订记录。每份草稿默认最多 10 轮。用户手填标价和公开发布继续由审核表单控制。16 组、36 轮真实修订评测中，合法修订准确完成 18/26，非法和越权请求拦截 9/9。旧的 33 条样例也已复测，五工具版本的完整多轮调用从 29/29 降到 18/29。详见[多轮评测](docs/sell-agent-multiturn-eval.md)。
+### 只读工具
+
+| 工具 | 何时提供 | 返回 |
+| --- | --- | --- |
+| `check_policy` | 有草稿 | 是否需要人工复核 |
+| `search_similar_sales` | 品名、分类、成色齐全且规则放行 | 相似成交笔数与参考价 |
+| `check_duplicate` | 品名、分类齐全 | 当前卖家的同名在售或预订数 |
+| `get_market_stats` | 品名、分类、成色齐全且规则放行 | 近 30 天同类同成色笔数、中位数、P25–P75 |
+| `list_active_competition` | 品名、分类齐全 | 其他卖家的同类在售数量、最低价和中位价 |
+
+### 多轮修订
+
+`POST /api/v1/seller/drafts/<pk>/revise/` 接收 `{"instruction":"成色其实是九成新"}`。每份未发布草稿只由所有者修订。`SELL_REVISE_MAX_TURNS` 默认 10，独立账号限流 20 次/分钟。只接受品名、分类、成色、描述的补丁。参考价随信息重算，表单中用户填写的标价保持原值。
+
+| 修订记录 | 内容 |
+| --- | --- |
+| `turn`、`created_at`、`source` | 轮次、时间和模型来源 |
+| `instruction`、`patch` | 卖家诉求和实际应用的字段改动 |
+| `fields_before`、`fields_after`、`checks` | 服务端审计快照及重新检查结果 |
+
+审核页展示最近 5 轮。真实评测覆盖 16 组、36 轮，最终字段正确 47/55，合法修订准确完成 18/26，非法或越权请求拦截 9/9。平均每轮 1,171.82 ms，P95 2,819.94 ms。旧 33 条样例复测中，最终字段仍为 87/99，至少两轮工具调用从 29/29 降到 18/29，平均耗时从 1,961.06 ms 变为 4,192.34 ms。[多轮评测](docs/sell-agent-multiturn-eval.md) · [旧样例复测](docs/sell-agent-phase4-regression.json)
 
 ### 流式草稿进度
 
@@ -168,6 +188,16 @@ docker compose exec -T web python manage.py reconcile_ledger --strict
 
 本机探针、TLS 逐帧记录和异常处理见 [SSE 实测](docs/phase-4-2-sse-streaming.md)。
 
+| SSE 帧 | 含义 |
+| --- | --- |
+| `stage` | 提取完成，包含模型或规则引擎与耗时 |
+| `tool` | 实际执行的工具名、状态和结果说明 |
+| `draft` | 草稿已保存，包含 ID、引擎和审核路径 |
+| `error` | 流开始后的失败详情 |
+| `done` | 最终状态和全流程耗时 |
+
+最终版的生产配置 HTTPS 文本探针于 5,332.22 ms 到达 `done`，识别帧提前 3,817.76 ms 到达。该次工具流程降级后仍保存了草稿。4.2 带图示例为 16,684.03 ms。
+
 ### 语义定价召回
 
 Docker 的 `--profile model` 同时启动生成模型和私网 BGE 向量服务。将 [BGE-small-zh-v1.5 GGUF](https://huggingface.co/CompendiumLabs/bge-small-zh-v1.5-gguf/resolve/main/bge-small-zh-v1.5-f16.gguf) 保存为 `local-model/bge-small-zh-v1.5-f16.gguf`。文件为 47,886,240 字节，SHA-256 为 `ab9b81d9cd329c712eee379cf0068eabe6a5e2a01d0def61535eba9384085e2c`。
@@ -175,6 +205,23 @@ Docker 的 `--profile model` 同时启动生成模型和私网 BGE 向量服务�
 Docker 默认 `SELL_PRICING_MODE=hybrid`，可在 `.env` 改为 `tfidf`。经典版本机默认使用 TF-IDF。模型不可用时保留词面定价。缓存失败时直接查询模型；向量默认缓存 24 小时。相关变量 `SELL_EMBED_ORIGIN`、`SELL_EMBED_MODEL`、`SELL_EMBED_TIMEOUT`、`SELL_EMBED_CACHE_TTL`、`SELL_EMBED_QUERY_PREFIX` 和 `SELL_PRICING_LEXICAL_WEIGHT` 见 [.env 示例](.env.example)。
 
 40 条模拟数据标注中，混合召回 Recall@5 为 0.4667，TF-IDF 为 0.3259，二者均有 1/13 假报价。耳机仍由 5 笔模拟成交算出 128.00 元。参见[定价评测](docs/pricing-recall-eval.md)和[模型与降级实测](docs/phase-4-1-embedding-pricing.md)。
+
+
+| 环境变量 | 默认值与用途 |
+| --- | --- |
+| `SELL_EMBED_ORIGIN` | 原生 `http://127.0.0.1:8098`，Compose `http://embed:8098` |
+| `SELL_EMBED_MODEL` | `bge-small-zh-v1.5` |
+| `SELL_EMBED_TIMEOUT` | `5` 秒 socket 超时 |
+| `SELL_EMBED_CACHE_TTL` | `86400` 秒，`0` 绕过向量缓存 |
+| `SELL_EMBED_QUERY_PREFIX` | `0`，设置 `1` 在查询上附加 BGE 指令前缀 |
+| `SELL_PRICING_MODE` | Docker `hybrid`，经典版 `tfidf` |
+| `SELL_PRICING_LEXICAL_WEIGHT` | `0.65`，混合排序词面权重 |
+
+| 标注集 40 条 | Recall@5 | MRR | 报价覆盖率 | 假报价率 | P95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TF-IDF | 0.3259 | 0.3148 | 33.33% | 7.69% | 1.856 ms |
+| Embedding | 0.4667 | 0.4630 | 48.15% | 0% | 4.939 ms |
+| Hybrid | 0.4667 | 0.4630 | 48.15% | 7.69% | 5.092 ms |
 
 ### 本地模型环境
 
@@ -256,6 +303,8 @@ Phase 2 最终运行 85 项测试，行覆盖率 91.45%（2876/3145 行）。见
 
 Phase 3 最终运行 104 项测试，行覆盖率 92.26%（3290/3566 行）。见 [最终证据](docs/phase-3-4-docs.md)。
 
+Phase 4 双库各通过 140 项测试，行覆盖率为 92.67%（4213/4546）。见 [最终验收](docs/phase-4-4-docs.md)。
+
 ## 自动化测试
 
 ```powershell
@@ -278,6 +327,9 @@ Phase 3 最终运行 104 项测试，行覆盖率 92.26%（3290/3566 行）。�
 
 ## 已知限制
 
+- Phase 4 的标注来自小规模单人标注和模拟成交，真实市场与长期运行待测。
+- 模型权重放在本机 `local-model/`，CI 运行确定性回归。SSE 展示服务处理阶段。
+- 多轮修订可能遗漏字段或误解后续上下文，卖家需核对草稿。模型只提出商品字段补丁。
 - k6 容量结果来自单机固定查询，未加入 CI。Grafana 匿名 Viewer 为本机演示配置，告警尚未配置外部通知。
 
 - mockpay 仅用于模拟。卖家钱包记录模拟入账，当前无提现入口。

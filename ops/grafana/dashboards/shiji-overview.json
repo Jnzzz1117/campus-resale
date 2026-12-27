@@ -325,6 +325,131 @@
           }
         }
       ]
+    },
+    {
+      "id": 11,
+      "title": "帮卖草稿 P95",
+      "description": "同步和流式入口都按整次草稿生成计时。",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(shiji_sell_draft_duration_seconds_bucket{job=\"shiji-web\"}[5m])))",
+          "legendFormat": "生成 P95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "只读工具调用速率",
+      "description": "统计实际执行的工具调用。",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (tool) (rate(shiji_sell_tool_calls_total{job=\"shiji-web\"}[1m]))",
+          "legendFormat": "{{tool}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "向量查询 P95 与定价模式",
+      "description": "左轴为向量查询秒数，右轴为各定价模式的每秒请求数。tfidf-fallback 表示向量服务未完成请求。",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^召回 /"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ops"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(shiji_embedding_duration_seconds_bucket{job=\"shiji-web\"}[5m])))",
+          "legendFormat": "向量查询 P95",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (mode) (rate(shiji_pricing_recalls_total{job=\"shiji-web\"}[5m]))",
+          "legendFormat": "召回 {{mode}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
     }
   ]
 }
