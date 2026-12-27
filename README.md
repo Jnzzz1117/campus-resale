@@ -32,7 +32,7 @@ flowchart LR
 - [Phase 2 设计](docs/phase-2-design.md) · [复式账本](docs/ledger.md) · [Outbox](docs/outbox.md) · [对账明细](docs/phase-2-reconcile.json)
 - [账本验收](docs/phase-2-1-ledger.md) · [支付验收](docs/phase-2-2-payments.md) · [Outbox 验收](docs/phase-2-3-outbox.md) · [对账验收](docs/phase-2-4-reconcile.md) · [真实演示](docs/phase-2-5-interfaces.md) · [最终验收](docs/phase-2-6-docs.md)
 
-- [Phase 3 设计](docs/phase-3-design.md) · [指标与结构化日志](docs/phase-3-1-observability.md) · [监控与告警](docs/phase-3-2-monitoring.md) · [规模压测](docs/phase-3-3-loadtest.md)
+- [Phase 3 设计](docs/phase-3-design.md) · [指标与结构化日志](docs/phase-3-1-observability.md) · [监控与告警](docs/phase-3-2-monitoring.md) · [规模压测](docs/phase-3-3-loadtest.md) · [最终验收](docs/phase-3-4-docs.md)
 
 ## 技术栈
 
@@ -232,6 +232,8 @@ Phase 1 最终行覆盖率为 90.06%（1866/2072 行），详见 [最终结果](
 
 Phase 2 最终运行 85 项测试，行覆盖率 91.45%（2876/3145 行）。见 [最终证据](docs/phase-2-6-docs.md)。
 
+Phase 3 最终运行 104 项测试，行覆盖率 92.26%（3290/3566 行）。见 [最终证据](docs/phase-3-4-docs.md)。
+
 ## 自动化测试
 
 ```powershell
@@ -254,6 +256,8 @@ Phase 2 最终运行 85 项测试，行覆盖率 91.45%（2876/3145 行）。见
 
 ## 已知限制
 
+- k6 容量结果来自单机固定查询，未加入 CI。Grafana 匿名 Viewer 为本机演示配置，告警尚未配置外部通知。
+
 - mockpay 仅用于模拟。卖家钱包记录模拟入账，当前无提现入口。
 - 已付款的订单不自动过期，买家或卖家取消时直接执行模拟退款。
 
@@ -263,6 +267,41 @@ Phase 2 最终运行 85 项测试，行覆盖率 91.45%（2876/3145 行）。见
 - 免密切换演示账号只在 `DEBUG` 和 `MARKET_DEMO` 同时开启时可用，两个角色共用本机演示数据。
 - 经典版 SQLite 适合本机教学和演示。全栈版以 MySQL 验证交易。
 - DRF 缓存限流适合控制一般用量，高并发下的计数有误差。Redis 不可用时，普通 API 可继续工作，草稿创建返回 HTTP 503。
+
+## 可观测性与压测
+
+`/metrics/` 导出 Prometheus 指标。请求响应带 `X-Request-ID`，可用它查 JSON 访问日志。多 Worker 生产环境在容器内汇总指标，Nginx 拒绝从外部访问端点。
+
+| 指标族 | 用途 |
+| --- | --- |
+| `shiji_http_requests_total`、`shiji_http_request_duration_seconds` | 按路由和状态码看请求率、错误率、耗时分位数 |
+| `shiji_catalog_cache_total` | 商品列表缓存命中、未命中、绕过、不可用 |
+| `shiji_payment_events_total`、`shiji_ledger_journals_total` | 支付结果与新入账凭证 |
+| `shiji_outbox_published_total`、`shiji_outbox_backlog`、`shiji_outbox_dead_letters` | 异步发布、积压和死信 |
+| `shiji_celery_task_total`、`shiji_celery_task_duration_seconds` | Celery 成功、失败和耗时 |
+| `shiji_reconcile_ok`、`shiji_reconcile_last_run_timestamp_seconds` | 最近一次对账结果和时间 |
+
+```powershell
+docker compose --profile model --profile observability up -d --build --wait
+curl.exe -fsS http://127.0.0.1:8096/metrics/
+```
+
+演示监控通过 [Prometheus](http://127.0.0.1:9090/targets) 和 [Grafana 拾集总览](http://127.0.0.1:3000/d/shiji-overview) 查看。Grafana 开启本机匿名 Viewer。生产覆盖层的监控端口只在内部网络使用。排查步骤见[运行手册](docs/runbook.md#监控与告警)。
+
+```powershell
+docker pull grafana/k6:0.57.0
+.\.venv\Scripts\python.exe ops/run_scale_bench.py
+docker compose exec -T web python manage.py loadtest_contention --buyers 64 --rounds 5 --json
+```
+
+| 演示读压测 | RPS | P50 ms | P95 ms | P99 ms | 失败率 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 50 VU / 60 秒 | 149.21 | 322.38 | 430.66 | 591.76 | 0% |
+| 150 VU / 60 秒 | 148.60 | 970.97 | 1,271.47 | 1,383.58 | 0% |
+| 500 VU / 60 秒 | 138.97 | 3,609.33 | 3,905.66 | 4,123.75 | 0% |
+
+50 VU 是本次达到 P95 < 500 ms、失败率 < 1% 的最高实测档位。64 买家同时争抢一件商品，共 5 轮，每轮 1 个有效订单、63 个业务冲突、0 个异常。严格对账 8 项通过。方法、执行计划和原始数据见[规模压测](docs/phase-3-3-loadtest.md)。
+
 
 ## 生产化部署
 

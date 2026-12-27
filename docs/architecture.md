@@ -111,3 +111,20 @@ flowchart TD
   relay --> ws["订单 WebSocket 刷新"]
   relay --> metrics["日指标"]
 ```
+
+## 可观测性数据流
+
+```mermaid
+flowchart LR
+  Caller[客户端] -->|HTTP| Web[Django ASGI]
+  Web -->|X-Request-ID| Caller
+  Web --> Logs[按请求号检索的 JSON 日志]
+  Web --> WebMetrics[Web /metrics/]
+  Worker[Celery Worker] --> WorkerMetrics[Worker 9101]
+  Prom[Prometheus] -->|抓取| WebMetrics
+  Prom -->|抓取| WorkerMetrics
+  Grafana[Grafana] -->|查询| Prom
+  Prom --> Rules[Outbox、对账和 HTTP 告警规则]
+```
+
+Web 的各个进程写入容器内指标目录，抓取时汇总。Celery 父进程提供采集端点，任务进程通过单独目录更新指标。演示监控绑定本机，生产覆盖层只在内部网络采集。见[监控与告警](phase-3-2-monitoring.md)。
