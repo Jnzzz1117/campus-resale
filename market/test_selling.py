@@ -221,12 +221,20 @@ class SellingToolDialogueTests(TestCase):
 
     @override_settings(DEMO_MODE=True)
     def test_multiple_tool_rounds_feed_read_only_results_back_to_model(self):
-        names = ["check_policy", "search_similar_sales", "check_duplicate"]
+        names = [
+            "check_policy",
+            "search_similar_sales",
+            "check_duplicate",
+            "get_market_stats",
+            "list_active_competition",
+        ]
         draft, transport = self.generate([tool_call(name) for name in names])
         self.assertEqual(draft.engine, "model")
         self.assertEqual(draft.analysis["tool_calls"], names)
         self.assertEqual(draft.analysis["suggestion"], "128.00")
-        self.assertEqual(transport.call_count, 3)
+        self.assertEqual(transport.call_count, 5)
+        self.assertIn("market_stats", draft.analysis)
+        self.assertIn("competition", draft.analysis)
         follow_up = json.loads(transport.call_args_list[2].args[0].data)["messages"]
         self.assertEqual(follow_up[-1]["role"], "tool")
         self.assertEqual(follow_up[-1]["tool_call_id"], "call-search_similar_sales")

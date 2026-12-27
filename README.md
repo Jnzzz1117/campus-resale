@@ -34,7 +34,7 @@ flowchart LR
 
 - [Phase 3 设计](docs/phase-3-design.md) · [指标与结构化日志](docs/phase-3-1-observability.md) · [监控与告警](docs/phase-3-2-monitoring.md) · [规模压测](docs/phase-3-3-loadtest.md) · [最终验收](docs/phase-3-4-docs.md)
 
-- [Phase 4 语义定价](docs/phase-4-1-embedding-pricing.md) · [召回评测](docs/pricing-recall-eval.md) · [SSE 与 HTTPS 实测](docs/phase-4-2-sse-streaming.md)
+- [Phase 4 语义定价](docs/phase-4-1-embedding-pricing.md) · [召回评测](docs/pricing-recall-eval.md) · [SSE 与 HTTPS 实测](docs/phase-4-2-sse-streaming.md) · [工具、修订与评测](docs/phase-4-3-tools-multiturn.md)
 
 ## 技术栈
 
@@ -148,13 +148,15 @@ docker compose exec -T web python manage.py reconcile_ledger --strict
 登录卖家账号，打开 [智能帮卖](http://127.0.0.1:8096/sell/)。输入商品描述、选传照片，或在演示模式点击「使用示例」。模型提取商品名、分类和描述。成色以卖家填写的内容为准，信息不足时可在草稿里补齐。
 
 - [模型接口](market/sell_model.py) 先提取结构化草稿，再用函数声明发起多轮对话。全栈版开启工具调用。经典版默认使用一次模型提取与规则编排。
-- [帮卖编排](market/sell_agent.py) 按草稿字段和权限提供 `check_policy`、`search_similar_sales`、`check_duplicate`。模型决定调用次序，每轮收到上一轮工具结果。服务端校验工具名、参数和轮数。定价沿用 TF-IDF 检索与中位数，规则复核同时检查卖家原文和模型草稿。
+- [帮卖编排](market/sell_agent.py) 按草稿字段和权限提供 `check_policy`、`search_similar_sales`、`check_duplicate`、`get_market_stats` 和 `list_active_competition`。模型决定调用次序，每轮收到上一轮工具结果。服务端校验工具名、参数和轮数。定价沿用 TF-IDF 检索与中位数，规则复核同时检查卖家原文和模型草稿。
 - [审核与发布](market/sell_views.py) 保存账号私有的草稿。页面允许改价和重新查价。点击确认后，服务器在事务内复核价格与权限，再创建商品。重复确认同一草稿会跳转至已发布商品。
 - 模型识别失败时用文字规则填充字段。工具对话失败时保留已识别字段，回退到规则检查。数据工具本身失败时跳过本次依赖查询。卖家确认发布后，照片才会出现在商品详情。模型请求在本机处理。
 
-本机评测覆盖 30 条文本和 3 条图片。模型可用组 29/29 完成多轮工具调用，平均每条 1,961.06 ms。最终草稿字段正确 87/99，违规复核 6/6。6 条提示注入样例均未触发发布，其中 2 条仍有分类错误。主动断开模型的 4 条样例全部触发文字规则降级。见 [逐条结果与失败试验](docs/sell-agent-eval.md)。
+三工具版本的本机评测覆盖 30 条文本和 3 条图片。模型可用组 29/29 完成多轮工具调用，平均每条 1,961.06 ms。最终草稿字段正确 87/99，违规复核 6/6。6 条提示注入样例均未触发发布，其中 2 条仍有分类错误。主动断开模型的 4 条样例全部触发文字规则降级。见 [逐条结果与失败试验](docs/sell-agent-eval.md)。
 
 耳机演示会从 5 笔模拟成交得到 128 元的参考中位价。该价格来自检索结果，可以按样本手工复算。
+
+审核页「继续调整」通过 `POST /api/v1/seller/drafts/<pk>/revise/` 生成白名单补丁并展示修订记录。每份草稿默认最多 10 轮。用户手填标价和公开发布继续由审核表单控制。16 组、36 轮真实修订评测中，合法修订准确完成 18/26，非法和越权请求拦截 9/9。旧的 33 条样例也已复测，五工具版本的完整多轮调用从 29/29 降到 18/29。详见[多轮评测](docs/sell-agent-multiturn-eval.md)。
 
 ### 流式草稿进度
 

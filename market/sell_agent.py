@@ -14,6 +14,7 @@ from .models import Category, Condition, Listing
 from .observability import SELL_DRAFT_DURATION, SELL_DRAFT_RUNS, SELL_TOOL_CALLS
 from .pricing import PRICING_MIN, estimate_price
 from .sell_model import ModelUnavailable, analyze_item, choose_marketplace_tools
+from .sell_tools import get_market_stats, list_active_competition
 
 ITEM_HINTS = (
     ("羽毛球拍", Category.SPORTS),
@@ -128,6 +129,8 @@ def draft_tool_results(owner, fields, demo, original, on_event=None):
             "check_policy": "发布规则检查",
             "search_similar_sales": "检索相似成交",
             "check_duplicate": "检查重复发布",
+            "get_market_stats": "同类成交统计",
+            "list_active_competition": "同类在售概况",
         }
         label = labels.get(name, "只读检查")
         SELL_TOOL_CALLS.labels(name if name in labels else "other").inc()
@@ -150,6 +153,20 @@ def draft_tool_results(owner, fields, demo, original, on_event=None):
                 duplicates = results[name] = duplicate_listings(owner, fields["title"], fields["category"])
                 data = {"duplicates": len(duplicates)}
                 detail = f"本账号有 {data['duplicates']} 件同名商品。"
+            elif name == "get_market_stats":
+                data = results[name] = get_market_stats(fields["category"], fields["condition"], demo)
+                detail = (
+                    f"近 30 天 {data['count']} 笔，中位价 {data['median']} 元。"
+                    if data["available"]
+                    else data["reason"]
+                )
+            elif name == "list_active_competition":
+                data = results[name] = list_active_competition(owner, fields["category"], demo)
+                detail = (
+                    f"其他卖家有 {data['count']} 件在售，中位价 {data['median']} 元。"
+                    if data["available"]
+                    else data["reason"]
+                )
             else:
                 raise MarketplaceToolUnavailable
             ok = True
@@ -172,9 +189,9 @@ def draft_tool_results(owner, fields, demo, original, on_event=None):
     context = {key: fields[key] for key in ("title", "category", "condition")}
     permitted = {"check_policy"}
     if can_compare:
-        permitted.add("search_similar_sales")
+        permitted.update(("search_similar_sales", "get_market_stats"))
     if can_check_duplicate:
-        permitted.add("check_duplicate")
+        permitted.update(("check_duplicate", "list_active_competition"))
     used = choose_marketplace_tools(context, permitted, run_tool)
     return results, used
 
@@ -237,6 +254,25 @@ def marketplace_checks(owner, fields, demo, plan="compare", *, original="", tool
             else "本账号没有同名在售或预订商品。"
         )
         result["events"].append({"name": "检查重复发布", "detail": detail})
+    if tool_results:
+        for tool, key, label in (
+            ("get_market_stats", "market_stats", "同类成交统计"),
+            ("list_active_competition", "competition", "同类在售概况"),
+        ):
+            if tool not in tool_results:
+                continue
+            data = result[key] = tool_results[tool]
+            if data["available"]:
+                detail = (
+                    f"样本 {data['count']} 笔，中位价 {data['median']} 元。"
+                    if key == "market_stats"
+                    else (
+                        f"其他卖家在售 {data['count']} 件，最低价 {data['min']} 元，中位价 {data['median']} 元。"
+                    )
+                )
+            else:
+                detail = data["reason"]
+            result["events"].append({"name": label, "detail": detail})
     return result
 
 

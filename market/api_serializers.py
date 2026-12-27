@@ -174,3 +174,7 @@ class WalletEntryData(serializers.Serializer):
 class WalletData(serializers.Serializer):
     balance = serializers.DecimalField(max_digits=18, decimal_places=2)
     entries = WalletEntryData(many=True)
+
+
+class DraftRevisionInput(serializers.Serializer):
+    instruction = serializers.CharField(max_length=300, trim_whitespace=True)

@@ -135,6 +135,22 @@ class SellingDraft(models.Model):
         ordering = ["-created_at", "-pk"]
 
 
+class SellRevision(models.Model):
+    draft = models.ForeignKey(SellingDraft, on_delete=models.CASCADE, related_name="revisions")
+    turn = models.PositiveSmallIntegerField()
+    instruction = models.CharField(max_length=300)
+    patch = models.JSONField(default=dict)
+    fields_before = models.JSONField(default=dict)
+    fields_after = models.JSONField(default=dict)
+    source = models.CharField(max_length=16, default="model")
+    checks = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["turn"]
+        constraints = [models.UniqueConstraint(fields=("draft", "turn"), name="draft_revision_unique_turn")]
+
+
 class LedgerAccount(models.Model):
     class Type(models.TextChoices):
         ASSET = "asset", "资产"

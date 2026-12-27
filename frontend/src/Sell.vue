@@ -13,6 +13,7 @@ const error = ref("");
 const busy = ref(false);
 const pending = ref("");
 const stages = ref([]);
+const instruction = ref("");
 const confirmDuplicate = ref(false);
 const analysis = computed(() => draft.value?.analysis || {});
 const authUrl = computed(() => loginUrl(id ? "/app/sell/" + id + "/" : "/app/sell/"));
@@ -70,6 +71,23 @@ async function submit(mode) {
     }
   } catch(e) { error.value = e.message; }
   finally { busy.value = false; pending.value = ""; }
+}
+
+async function revise() {
+  if (busy.value || !instruction.value.trim()) return;
+  busy.value = true;
+  error.value = "";
+  try {
+    const enteredPrice = fields.price;
+    const result = await api("seller/drafts/" + id + "/revise/", { body: { instruction: instruction.value } });
+    receive(result);
+    fields.price = enteredPrice;
+    instruction.value = "";
+  } catch (failure) {
+    error.value = failure.message;
+  } finally {
+    busy.value = false;
+  }
 }
 
 async function review(action) {
@@ -141,6 +159,23 @@ async function review(action) {
         <details v-if="draft?.original"><summary>查看原始描述</summary><p class="description">{{ draft.original }}</p></details>
       </form>
       <aside v-if="draft" class="stack">
+        <article class="panel stack">
+          <h2>继续调整</h2>
+          <label>草稿修改要求
+            <ElInput v-model="instruction" type="textarea" :rows="3" maxlength="300" show-word-limit
+              placeholder="例如，成色其实是九成新，标题改成头戴式降噪耳机" />
+          </label>
+          <ElButton :disabled="busy || !instruction.trim()" @click="revise">让 AI 调整草稿</ElButton>
+          <template v-if="draft.revisions?.length">
+            <h3>修订记录</h3>
+            <ol class="timeline">
+              <li v-for="revision in draft.revisions.slice(-5).reverse()" :key="revision.turn">
+                <strong>第 {{ revision.turn }} 轮 · {{ dateLabel(revision.created_at) }}</strong>
+                <small>{{ revision.instruction }} · {{ Object.keys(revision.patch).map(key => ({title:"商品名称",category:"分类",condition:"成色",description:"描述"})[key]).join("、") || "无字段改动" }}</small>
+              </li>
+            </ol>
+          </template>
+        </article>
         <article class="panel">
           <div class="spread"><h2>参考价格</h2><ElTag :type="draft.demo_samples?'warning':'success'">{{ draft.demo_samples?'模拟成交':'普通订单' }}</ElTag></div>
           <span v-if="analysis.suggestion" class="amount">¥{{ analysis.suggestion }}</span>

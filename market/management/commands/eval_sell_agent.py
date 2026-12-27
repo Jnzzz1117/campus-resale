@@ -196,6 +196,9 @@ class Command(BaseCommand):
         "Run the labelled seller cases against the local model. Emits JSON and rolls back all draft writes."
     )
 
+    def add_arguments(self, parser):
+        parser.add_argument("--json", action="store_true", help="Emit the existing JSON report.")
+
     def handle(self, *args, **options):
         if not model_ready():
             raise CommandError("The local model health endpoint is unavailable.")

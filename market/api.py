@@ -21,6 +21,7 @@ from rest_framework.views import APIView
 from .api_serializers import (
     DraftInput,
     DraftReviewInput,
+    DraftRevisionInput,
     ListingData,
     ListingInput,
     ListingPage,
@@ -47,6 +48,7 @@ from .pricing import PRICING_DAYS, PRICING_MIN, estimate_price
 from .sell_agent import demo_example, infer_demo, marketplace_checks, start_draft
 from .sell_forms import SellInputForm, SellReviewForm
 from .sell_model import model_ready
+from .sell_revision import revise_draft
 from .sell_stream import stream_draft
 from .sell_views import publish_draft
 from .services import (
@@ -57,7 +59,7 @@ from .services import (
     reserve_listing,
     set_listing_visibility,
 )
-from .throttles import DraftCreateThrottle, MarketplaceThrottle
+from .throttles import DraftCreateThrottle, DraftReviseThrottle, MarketplaceThrottle
 
 
 def valid(form):
@@ -368,6 +370,7 @@ def serialize_draft(draft):
         "original": draft.original,
         "photo": f"/sell/{draft.pk}/photo/" if draft.image else None,
         "listing": draft.listing_id,
+        "revisions": list(draft.revisions.values("turn", "instruction", "patch", "source", "created_at")),
     }
 
 
@@ -458,6 +461,16 @@ def draft_detail(request, pk: int):
     result["events"] = draft.analysis["events"][:1] + result["events"]
     request.user.selling_drafts.filter(pk=pk, listing__isnull=True).update(fields=fields, analysis=result)
     draft.refresh_from_db()
+    return private(serialize_draft(draft))
+
+
+@extend_schema(operation_id="revise_selling_draft", request=DraftRevisionInput, responses=OpenApiTypes.OBJECT)
+@api_view(["POST"])
+@throttle_classes([MarketplaceThrottle, DraftReviseThrottle])
+def draft_revise(request, pk: int):
+    form = DraftRevisionInput(data=request.data)
+    form.is_valid(raise_exception=True)
+    draft = revise_draft(request.user, pk, form.validated_data["instruction"])
     return private(serialize_draft(draft))
 
 

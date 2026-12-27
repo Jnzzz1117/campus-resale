@@ -28,3 +28,7 @@ class DraftCreateThrottle(UserRateThrottle):
             return super().allow_request(request, view)
         except (RedisError, OSError) as exc:
             raise DraftLimitUnavailable from exc
+
+
+class DraftReviseThrottle(DraftCreateThrottle):
+    scope = "seller_revise"
