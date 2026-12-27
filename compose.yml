@@ -49,6 +49,7 @@ services:
     build: .
     environment:
       <<: *backend_env
+      MARKET_ALLOWED_HOSTS: "${MARKET_ALLOWED_HOSTS:-127.0.0.1,localhost},web"
       PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
     command: ["sh", "/site/ops/web.sh"]
     ports:
@@ -65,7 +66,11 @@ services:
       retries: 18
   worker:
     <<: *backend
-    command: ["celery", "-A", "campus_market.celery:app", "worker", "--loglevel=INFO", "--concurrency=2"]
+    environment:
+      <<: *backend_env
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
+      WORKER_METRICS_PORT: "${WORKER_METRICS_PORT:-9101}"
+    command: ["sh", "/site/ops/worker.sh"]
     depends_on:
       web:
         condition: service_healthy
@@ -75,6 +80,43 @@ services:
     depends_on:
       web:
         condition: service_healthy
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: ["observability"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus"]
+    volumes:
+      - ./ops/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  grafana:
+    image: grafana/grafana:11.6.0
+    profiles: ["observability"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
   model:
     profiles: ["model"]
     image: ghcr.io/ggml-org/llama.cpp:server
@@ -108,3 +150,5 @@ services:
 volumes:
   mysql:
   redis:
+  prometheus-data:
+  grafana-data:

@@ -1,0 +1,28 @@
+groups:
+  - name: shiji-operations
+    rules:
+      - alert: ShijiOutboxBacklog
+        expr: shiji_outbox_backlog{job="shiji-worker"} > 100
+        for: 2m
+        annotations:
+          summary: "Outbox 积压超过 100 条"
+      - alert: ShijiOutboxDeadLetters
+        expr: shiji_outbox_dead_letters{job="shiji-worker"} > 0
+        annotations:
+          summary: "Outbox 出现死信"
+      - alert: ShijiReconcileFailed
+        expr: shiji_reconcile_ok{job="shiji-worker"} == 0 and shiji_reconcile_last_run_timestamp_seconds{job="shiji-worker"} > 0
+        annotations:
+          summary: "最近一次对账失败"
+      - alert: ShijiHighHttp5xx
+        expr: |
+          sum(rate(shiji_http_requests_total{job="shiji-web", status=~"5.."}[5m]))
+          / sum(rate(shiji_http_requests_total{job="shiji-web"}[5m])) > 0.01
+        annotations:
+          summary: "过去 5 分钟的 HTTP 5xx 比例超过 1%"
+      - alert: ShijiReconcileStale
+        expr: |
+          time() - shiji_reconcile_last_run_timestamp_seconds{job="shiji-worker"} > 25 * 3600
+          and shiji_reconcile_last_run_timestamp_seconds{job="shiji-worker"} > 0
+        annotations:
+          summary: "对账结果超过 25 小时未刷新"

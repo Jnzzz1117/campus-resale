@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: 拾集
+    orgId: 1
+    folder: 拾集
+    type: file
+    disableDeletion: true
+    options:
+      path: /var/lib/grafana/dashboards

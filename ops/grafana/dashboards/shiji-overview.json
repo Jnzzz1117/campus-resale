@@ -1,0 +1,330 @@
+{
+  "uid": "shiji-overview",
+  "title": "拾集 可观测性总览",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP 请求速率",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (view) (rate(shiji_http_requests_total{job=\"shiji-web\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "HTTP P95",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, view) (rate(shiji_http_request_duration_seconds_bucket{job=\"shiji-web\"}[1m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "HTTP 状态码分布",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status) (rate(shiji_http_requests_total{job=\"shiji-web\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "商品列表缓存命中率",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(shiji_catalog_cache_total{job=\"shiji-web\",result=\"hit\"}[1m])) / clamp_min(sum(rate(shiji_catalog_cache_total{job=\"shiji-web\"}[1m])), 1e-9)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "支付回调速率",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (rate(shiji_payment_events_total{job=\"shiji-web\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "账本凭证速率",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (kind) (rate(shiji_ledger_journals_total{job=\"shiji-web\"}[1m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Outbox 积压与死信",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "shiji_outbox_backlog{job=\"shiji-worker\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        },
+        {
+          "refId": "B",
+          "expr": "shiji_outbox_dead_letters{job=\"shiji-worker\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Celery 任务 P95",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, task) (rate(shiji_celery_task_duration_seconds_bucket{job=\"shiji-worker\"}[5m])))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Celery 失败次数（5 分钟）",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (task) (increase(shiji_celery_task_total{job=\"shiji-worker\",status=\"failure\"}[5m]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "对账状态（1 为通过）",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "shiji-prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "shiji_reconcile_ok{job=\"shiji-worker\"}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "shiji-prom"
+          }
+        }
+      ]
+    }
+  ]
+}
