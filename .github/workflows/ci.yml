@@ -1,0 +1,94 @@
+name: Phase 1 quality gates
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m ruff check .
+      - run: python -m ruff format --check .
+
+  test-sqlite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: sudo apt-get update && sudo apt-get install -y default-libmysqlclient-dev pkg-config
+      - run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - run: python manage.py check
+      - run: python -m coverage run manage.py test market
+      - run: python -m coverage xml -o coverage.xml
+      - run: python -m coverage report
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sqlite-coverage
+          path: coverage.xml
+          if-no-files-found: warn
+
+  test-mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-mysql-root
+          MYSQL_DATABASE: shiji
+          MYSQL_USER: shiji
+          MYSQL_PASSWORD: ci-mysql-app
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s --health-timeout=4s --health-retries=20
+    env:
+      MARKET_DB_ENGINE: mysql
+      MYSQL_DATABASE: shiji
+      MYSQL_USER: shiji
+      MYSQL_PASSWORD: ci-mysql-app
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: ${{ job.services.mysql.ports[3306] }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: Grant access to the isolated Django test database
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          docker exec -i "$MYSQL_CONTAINER" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot' <<'SQL'
+          GRANT ALL ON `test_shiji`.* TO 'shiji'@'%';
+          SQL
+      - run: sudo apt-get update && sudo apt-get install -y default-libmysqlclient-dev pkg-config
+      - run: python -m pip install -r requirements.txt
+      - run: python manage.py test market --verbosity 2
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: npm ci
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build .

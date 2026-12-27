@@ -159,6 +159,8 @@ SQLite 使用 IMMEDIATE 事务，写操作会排队。数据库唯一约束处�
 
 现有 43 项用例的行覆盖率基线为 85.34%（1,676/1,964 行）。新增关键回归后，两个包的行覆盖率为 90.22%（1,863/2,065 行），门槛为 85%。见 [1.2 覆盖率证据](docs/phase-1-2-coverage.md)。
 
+GitHub Actions 定义了 Ruff、SQLite 覆盖率、MySQL 8.4、Vue 构建和镜像构建五个任务，SQLite 任务上传 XML 报告。模型权重不进入 CI。[1.3 本机验证与远程运行状态](docs/phase-1-3-ci.md)。
+
 ## 自动化测试
 
 ```powershell
