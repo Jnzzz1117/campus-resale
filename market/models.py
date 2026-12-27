@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Case, F, Q, When
 from django.urls import reverse
+from django.utils import timezone
 
 
 class Category(models.TextChoices):
@@ -132,3 +133,64 @@ class SellingDraft(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-pk"]
+
+
+class LedgerAccount(models.Model):
+    class Type(models.TextChoices):
+        ASSET = "asset", "资产"
+        LIABILITY = "liability", "负债"
+        REVENUE = "revenue", "收入"
+
+    code = models.CharField(max_length=64, unique=True)
+    name = models.CharField(max_length=80)
+    type = models.CharField(max_length=12, choices=Type.choices)
+    balance = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(balance__gte=0), name="ledger_account_nonnegative"),
+            models.CheckConstraint(
+                condition=Q(type__in=["asset", "liability", "revenue"]), name="ledger_account_type"
+            ),
+        ]
+
+
+class JournalEntry(models.Model):
+    class Kind(models.TextChoices):
+        PAYMENT = "payment", "付款"
+        RELEASE = "release", "放款"
+        REFUND = "refund", "退款"
+
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="journals")
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    amount = models.DecimalField(max_digits=8, decimal_places=2)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["order", "kind"], name="journal_one_kind_per_order"),
+            models.CheckConstraint(condition=Q(amount__gt=0), name="journal_positive_amount"),
+            models.CheckConstraint(
+                condition=Q(kind__in=["payment", "release", "refund"]), name="journal_valid_kind"
+            ),
+        ]
+
+
+class Posting(models.Model):
+    class Direction(models.TextChoices):
+        DEBIT = "debit", "借"
+        CREDIT = "credit", "贷"
+
+    journal = models.ForeignKey(JournalEntry, on_delete=models.CASCADE, related_name="postings")
+    account = models.ForeignKey(LedgerAccount, on_delete=models.PROTECT, related_name="postings")
+    direction = models.CharField(max_length=6, choices=Direction.choices)
+    amount = models.DecimalField(max_digits=8, decimal_places=2)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="posting_positive_amount"),
+            models.CheckConstraint(
+                condition=Q(direction__in=["debit", "credit"]), name="posting_valid_direction"
+            ),
+        ]
