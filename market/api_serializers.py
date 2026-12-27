@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Category, Condition, Listing, Order, OrderEvent, OrderNote
+from .models import Category, Condition, Listing, Order, OrderEvent, OrderNote, Payment
 
 
 class ListingData(serializers.ModelSerializer):
@@ -101,7 +101,19 @@ class NoteData(serializers.ModelSerializer):
         fields = ("id", "author", "author_id", "content", "created_at")
 
 
+class PaymentData(serializers.ModelSerializer):
+    class Meta:
+        model = Payment
+        fields = ("state", "amount", "provider_ref", "paid_at", "closed_at")
+        read_only_fields = fields
+
+
+class PaymentEnvelope(serializers.Serializer):
+    payment = PaymentData()
+
+
 class OrderData(OrderSummary):
+    payment = PaymentData(read_only=True, allow_null=True)
     events = EventData(many=True)
     notes = serializers.SerializerMethodField()
 
@@ -110,7 +122,7 @@ class OrderData(OrderSummary):
         return NoteData(list(notes)[::-1], many=True).data
 
     class Meta(OrderSummary.Meta):
-        fields = (*OrderSummary.Meta.fields, "events", "notes")
+        fields = (*OrderSummary.Meta.fields, "events", "notes", "payment")
 
 
 class TransitionInput(serializers.Serializer):

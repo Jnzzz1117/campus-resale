@@ -194,3 +194,71 @@ class Posting(models.Model):
                 condition=Q(direction__in=["debit", "credit"]), name="posting_valid_direction"
             ),
         ]
+
+
+class Payment(models.Model):
+    class State(models.TextChoices):
+        PENDING = "pending", "待支付"
+        HELD = "held", "平台担保中"
+        RELEASED = "released", "已放款"
+        REFUNDED = "refunded", "已退款"
+        FAILED = "failed", "已关闭"
+
+    order = models.OneToOneField(Order, on_delete=models.PROTECT, related_name="payment")
+    amount = models.DecimalField(max_digits=8, decimal_places=2)
+    state = models.CharField(max_length=12, choices=State.choices, default=State.PENDING)
+    provider = models.CharField(max_length=16, default="mockpay")
+    provider_ref = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="payment_positive_amount"),
+            models.CheckConstraint(
+                condition=(
+                    Q(state="pending", paid_at__isnull=True, closed_at__isnull=True)
+                    | Q(state="held", paid_at__isnull=False, closed_at__isnull=True)
+                    | Q(state__in=["released", "refunded"], paid_at__isnull=False, closed_at__isnull=False)
+                    | Q(state="failed", paid_at__isnull=True, closed_at__isnull=False)
+                ),
+                name="payment_state_matches_timestamps",
+            ),
+        ]
+
+
+class WebhookEvent(models.Model):
+    provider = models.CharField(max_length=16, default="mockpay")
+    event_id = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    processed_at = models.DateTimeField(null=True, blank=True)
+    outcome = models.CharField(max_length=24, blank=True)
+
+
+class OutboxEvent(models.Model):
+    topic = models.CharField(max_length=48)
+    aggregate_type = models.CharField(max_length=24)
+    aggregate_id = models.PositiveBigIntegerField()
+    payload = models.JSONField()
+    dedupe_key = models.CharField(max_length=96, unique=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    published_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    last_error = models.CharField(max_length=500, blank=True)
+    dead_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["published_at", "dead_at", "id"], name="outbox_pending_idx")]
+
+
+class DailyMetrics(models.Model):
+    date = models.DateField(unique=True)
+    paid_count = models.PositiveIntegerField(default=0)
+    paid_total = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    released_count = models.PositiveIntegerField(default=0)
+    released_gmv = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    fee_total = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    refund_count = models.PositiveIntegerField(default=0)
+    refund_total = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    updated_at = models.DateTimeField(auto_now=True)

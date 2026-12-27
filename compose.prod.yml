@@ -10,6 +10,7 @@ x-production-env: &production-env
 
 x-production-app: &production-app
   env_file: !override
+    # Production app services share the initialized mock-payment signing secret.
     - ./ops-data/prod.env
   environment:
     <<: *production-env

@@ -4,7 +4,7 @@ from celery import shared_task
 from django.conf import settings
 from django.utils import timezone
 
-from .models import Order
+from .models import Order, Payment
 from .services import expire_order
 
 
@@ -13,6 +13,7 @@ def expire_reservations():
     cutoff = timezone.now() - timedelta(hours=settings.ORDER_TTL_HOURS)
     ids = list(
         Order.objects.filter(state=Order.State.RESERVED, created_at__lte=cutoff)
+        .exclude(payment__state=Payment.State.HELD)
         .order_by("created_at", "pk")
         .values_list("pk", flat=True)[:100]
     )

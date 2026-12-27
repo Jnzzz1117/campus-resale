@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get("MARKET_DEBUG", "1") == "1"
 SECRET_KEY = os.environ.get("MARKET_SECRET_KEY", "")
@@ -8,6 +10,12 @@ if DEBUG and not SECRET_KEY:
     SECRET_KEY = "local-development-only-not-for-hosted-use"
 if not SECRET_KEY:
     raise RuntimeError("Configure MARKET_SECRET_KEY before running with MARKET_DEBUG=0.")
+MOCKPAY_WEBHOOK_SECRET = os.environ.get("MOCKPAY_WEBHOOK_SECRET", "")
+if not MOCKPAY_WEBHOOK_SECRET:
+    if not DEBUG:
+        raise ImproperlyConfigured("Configure MOCKPAY_WEBHOOK_SECRET before running with MARKET_DEBUG=0.")
+    MOCKPAY_WEBHOOK_SECRET = "dev-mockpay-secret"
+
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get("MARKET_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")

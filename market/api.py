@@ -27,6 +27,8 @@ from .api_serializers import (
     OrderData,
     OrderPage,
     OrderSummary,
+    PaymentData,
+    PaymentEnvelope,
     PriceInput,
     ReservationInput,
     TransitionInput,
@@ -35,6 +37,7 @@ from .api_serializers import (
 from .forms import ListingForm, PriceForm
 from .live import CATALOG_GENERATION, catalog_benchmark_run, participating_orders
 from .models import Category, Condition, Listing, OrderEvent
+from .payments import simulate_success, start_payment
 from .pricing import PRICING_DAYS, PRICING_MIN, estimate_price
 from .sell_agent import demo_example, infer_demo, marketplace_checks, start_draft
 from .sell_forms import SellInputForm, SellReviewForm
@@ -215,7 +218,9 @@ class Orders(viewsets.GenericViewSet):
     serializer_class = OrderData
 
     def visible(self, request):
-        return participating_orders(request.user).select_related("listing", "listing__seller", "buyer")
+        return participating_orders(request.user).select_related(
+            "listing", "listing__seller", "buyer", "payment"
+        )
 
     @extend_schema(
         responses=OrderPage, parameters=[OpenApiParameter("role", str), OpenApiParameter("page", int)]
@@ -247,6 +252,30 @@ class Orders(viewsets.GenericViewSet):
         except OrderConflict as exc:
             return Response({"detail": str(exc)}, status=409)
         return private(OrderSummary(order).data)
+
+    @extend_schema(request=None, responses={200: PaymentEnvelope, 201: PaymentEnvelope})
+    @action(detail=True, methods=["post"])
+    def payments(self, request, pk=None):
+        order = get_object_or_404(self.visible(request), pk=pk)
+        try:
+            payment, created = start_payment(order, request.user)
+        except PermissionError:
+            raise PermissionDenied("仅买家可以发起支付。")
+        except OrderConflict as exc:
+            return private({"detail": str(exc)}, status=409)
+        return private({"payment": PaymentData(payment).data}, status=201 if created else 200)
+
+    @extend_schema(request=None, responses=OrderData)
+    @action(detail=True, methods=["post"])
+    def pay(self, request, pk=None):
+        order = get_object_or_404(self.visible(request), pk=pk)
+        try:
+            order = simulate_success(order, request.user)
+        except PermissionError:
+            raise PermissionDenied("演示支付仅对买家开放。")
+        except OrderConflict as exc:
+            return private({"detail": str(exc)}, status=409)
+        return private(OrderData(order).data)
 
     @extend_schema(request=NoteInput, responses={201: NoteData})
     @action(detail=True, methods=["post"])

@@ -17,6 +17,7 @@ from django.utils import timezone
 from PIL import Image
 
 from .models import Listing, Order, OrderEvent, OrderNote
+from .payments import signed_success, start_payment
 from .pricing import estimate_price
 from .services import OrderConflict, change_order, reserve_listing
 
@@ -135,6 +136,7 @@ class MarketTests(TestCase):
         complete = reverse("order_transition", args=[order.pk, "complete"])
         self.assertEqual(self.client.post(complete).status_code, 403)
         self.client.force_login(self.seller)
+        signed_success(start_payment(order, self.buyer)[0])
         self.client.post(complete)
         self.client.post(complete)
         self.assertEqual(order.events.count(), 2)
@@ -220,6 +222,7 @@ class PricingAndDemoTests(TestCase):
         listing = make_item(seller)
         buyer = User.objects.get(username="拾集买家")
         order, _ = reserve_listing(listing_id=listing.pk, buyer=buyer, version=1)
+        signed_success(start_payment(order, buyer)[0])
         change_order(order_id=order.pk, actor=seller, action="complete")
         result = estimate_price(
             title=listing.title, category=listing.category, condition=listing.condition, demo=False
@@ -285,6 +288,7 @@ class ConcurrentReservations(TransactionTestCase):
         buyer = User.objects.create_user("buyer")
         item = make_item(seller)
         order, _ = reserve_listing(listing_id=item.pk, buyer=buyer, version=1)
+        signed_success(start_payment(order, buyer)[0])
         barrier = Barrier(2)
 
         def close(action):
@@ -305,6 +309,11 @@ class ConcurrentReservations(TransactionTestCase):
         item.refresh_from_db()
         self.assertEqual(order.events.count(), 2)
         self.assertIn((order.state, item.state), {("cancelled", "on_sale"), ("completed", "sold")})
+        self.assertEqual(order.payment.state, "released" if order.state == "completed" else "refunded")
+        self.assertEqual(
+            set(order.journals.values_list("kind", flat=True)),
+            {"payment", "release" if order.state == "completed" else "refund"},
+        )
 
     def test_eight_buyers_compete_for_one_item(self):
         seller = User.objects.create_user("owner")

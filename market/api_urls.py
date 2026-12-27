@@ -2,7 +2,7 @@ from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView
 from rest_framework.routers import SimpleRouter
 
-from . import api
+from . import api, payment_views
 
 router = SimpleRouter(use_regex_path=False)
 router.register("listings", api.Listings, basename="api-listing")
@@ -14,6 +14,7 @@ urlpatterns = [
     path("pricing/", api.pricing),
     path("seller/drafts/", api.drafts),
     path("seller/drafts/<int:pk>/", api.draft_detail),
+    path("payments/mockpay/webhook/", payment_views.webhook),
     path("health/", api.health),
     path("schema/", SpectacularAPIView.as_view(permission_classes=[]), name="schema"),
 ]

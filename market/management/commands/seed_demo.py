@@ -6,7 +6,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from market.demo import DEMO_USERS
+from market.legacy_settlements import backfill_order
 from market.models import Listing, Order
+from market.payments import signed_success, start_payment
 from market.services import change_order, reserve_listing
 
 # The index also identifies the cell in the 3 × 3 demo photo sheet.
@@ -125,11 +127,18 @@ class Command(BaseCommand):
                     defaults=data,
                 )
                 if not created:
+                    legacy = listing.orders.filter(state=Order.State.COMPLETED, payment__isnull=True).first()
+                    if legacy:
+                        backfill_order(legacy.pk)
                     continue
-                order, _ = reserve_listing(listing_id=listing.pk, buyer=users["buyer"], version=1)
-                change_order(order_id=order.pk, actor=users["seller"], action="complete")
                 closed = now - timedelta(days=sample * 12 + index + 1)
                 reserved = closed - timedelta(hours=4)
+                order, _ = reserve_listing(listing_id=listing.pk, buyer=users["buyer"], version=1)
+                payment, _ = start_payment(order, users["buyer"])
+                signed_success(payment, historical_at=reserved)
+                change_order(
+                    order_id=order.pk, actor=users["seller"], action="complete", historical_at=closed
+                )
                 Listing.objects.filter(pk=listing.pk).update(created_at=reserved - timedelta(days=1))
                 Order.objects.filter(pk=order.pk).update(created_at=reserved, closed_at=closed)
                 order.events.filter(state="reserved").update(created_at=reserved)
