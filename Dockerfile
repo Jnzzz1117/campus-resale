@@ -25,7 +25,7 @@ COPY --chown=shiji:shiji templates ./templates
 COPY --chown=shiji:shiji static ./static
 COPY --chown=shiji:shiji ops ./ops
 COPY --chown=shiji:shiji --from=frontend /spa/ ./static/spa/
-RUN mkdir -p media staticfiles && chown shiji:shiji media staticfiles
+RUN mkdir -p media staticfiles /tmp/prometheus && chown shiji:shiji media staticfiles /tmp/prometheus
 USER shiji
 EXPOSE 8000
 CMD ["sh", "/site/ops/web.sh"]

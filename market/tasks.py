@@ -6,6 +6,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from .models import Order, Payment
+from .observability import observe_reconciliation
 from .outbox import relay_once
 from .reconcile import collect_findings
 from .services import expire_order
@@ -33,6 +34,7 @@ def relay_outbox():
 @shared_task
 def reconcile_ledger_task():
     result = collect_findings()
+    observe_reconciliation(result["ok"])
     if not result["ok"]:
         failures = [name for name, item in result["checks"].items() if not item["passed"]]
         logger.error("Ledger reconciliation failed: %s", ", ".join(failures))

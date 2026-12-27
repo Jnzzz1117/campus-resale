@@ -32,6 +32,8 @@ flowchart LR
 - [Phase 2 设计](docs/phase-2-design.md) · [复式账本](docs/ledger.md) · [Outbox](docs/outbox.md) · [对账明细](docs/phase-2-reconcile.json)
 - [账本验收](docs/phase-2-1-ledger.md) · [支付验收](docs/phase-2-2-payments.md) · [Outbox 验收](docs/phase-2-3-outbox.md) · [对账验收](docs/phase-2-4-reconcile.md) · [真实演示](docs/phase-2-5-interfaces.md) · [最终验收](docs/phase-2-6-docs.md)
 
+- [Phase 3 设计](docs/phase-3-design.md) · [指标与结构化日志](docs/phase-3-1-observability.md)
+
 ## 技术栈
 
 - 服务端使用 Django 5.2、DRF 3.18 和 drf-spectacular。会话使用 Session 与 CSRF 保护。MySQL 8.4 存储全栈版数据，Redis 7 支持商品缓存与消息。

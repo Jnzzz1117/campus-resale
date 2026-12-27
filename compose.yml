@@ -2,7 +2,7 @@ name: shiji
 x-backend: &backend
   image: shiji-market:local
   env_file: .env
-  environment:
+  environment: &backend_env
     MARKET_DB_ENGINE: mysql
     MYSQL_HOST: db
     MYSQL_PORT: "3306"
@@ -47,6 +47,9 @@ services:
   web:
     <<: *backend
     build: .
+    environment:
+      <<: *backend_env
+      PROMETHEUS_MULTIPROC_DIR: /tmp/prometheus
     command: ["sh", "/site/ops/web.sh"]
     ports:
       - "127.0.0.1:${MARKET_PORT:-8096}:8000"

@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from .live import order_group
 from .models import DailyMetrics, OutboxDelivery, OutboxEvent
+from .observability import OUTBOX_BACKLOG, OUTBOX_DEAD, OUTBOX_PUBLISHED, OUTBOX_TOPICS
 
 
 def emit(topic, *, aggregate_type, aggregate_id, payload, dedupe_key, at=None):
@@ -119,9 +120,14 @@ def relay_event(event_id):
     event.published_at = timezone.now()
     event.last_error = ""
     event.save(update_fields=["published_at", "last_error"])
+    if event.topic in OUTBOX_TOPICS:
+        transaction.on_commit(OUTBOX_PUBLISHED.labels(event.topic).inc)
     return True
 
 
 def relay_once(batch_size=100):
     ids = list(pending_events().order_by("pk").values_list("pk", flat=True)[:batch_size])
-    return sum(relay_event(pk) for pk in ids)
+    count = sum(relay_event(pk) for pk in ids)
+    OUTBOX_BACKLOG.set(pending_events().count())
+    OUTBOX_DEAD.set(OutboxEvent.objects.filter(dead_at__isnull=False).count())
+    return count

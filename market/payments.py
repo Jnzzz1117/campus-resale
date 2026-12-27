@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from .ledger import post_payment, post_refund
 from .models import Order, Payment, WebhookEvent
+from .observability import PAYMENT
 from .outbox import record_order_event
 from .services import OrderConflict, _lock_order_and_listing
 
@@ -79,9 +80,14 @@ def verified_fields(body, signature):
 
 @transaction.atomic
 def process_mockpay_event(raw_body, signature, *, historical_at=None):
-    event_id, reference, amount = verified_fields(raw_body, signature)
+    try:
+        event_id, reference, amount = verified_fields(raw_body, signature)
+    except WebhookRejected:
+        PAYMENT.labels("rejected").inc()
+        raise
     event, _ = WebhookEvent.objects.get_or_create(event_id=event_id)
     if event.processed_at is not None:
+        transaction.on_commit(PAYMENT.labels("duplicate").inc)
         return 200, "duplicate"
     match = Payment.objects.filter(provider_ref=reference).values_list("pk", "order_id").first()
     now = historical_at or timezone.now()
@@ -98,6 +104,7 @@ def process_mockpay_event(raw_body, signature, *, historical_at=None):
     event.outcome = outcome
     event.processed_at = now
     event.save(update_fields=["outcome", "processed_at"])
+    transaction.on_commit(PAYMENT.labels(outcome if status == 200 else "rejected").inc)
     return status, outcome
 
 

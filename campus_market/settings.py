@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "market.apps.MarketConfig",
 ]
 MIDDLEWARE = [
+    "market.observability.ObservabilityMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -44,6 +45,18 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+MARKET_METRICS = os.environ.get("MARKET_METRICS", "1") == "1"
+MARKET_METRICS_TOKEN = os.environ.get("MARKET_METRICS_TOKEN", "")
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"json": {"()": "market.observability.JsonLogFormatter"}},
+    "handlers": {"json_console": {"class": "logging.StreamHandler", "formatter": "json"}},
+    "loggers": {
+        "market": {"handlers": ["json_console"], "level": "INFO", "propagate": False},
+        "campus_market": {"handlers": ["json_console"], "level": "INFO", "propagate": False},
+    },
+}
 ROOT_URLCONF = "campus_market.urls"
 WSGI_APPLICATION = "campus_market.wsgi.application"
 ASGI_APPLICATION = "campus_market.asgi.application"
@@ -110,6 +123,8 @@ PRODUCTION_PROXY = not DEBUG and os.environ.get("MARKET_PRODUCTION") == "1"
 if PRODUCTION_PROXY:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = True
+    # Prometheus uses the private Compose network; Nginx blocks the route externally.
+    SECURE_REDIRECT_EXEMPT = [r"^metrics/$"]
     SECURE_HSTS_SECONDS = 31536000
 
 MEDIA_ROOT = BASE_DIR / "media"

@@ -6,7 +6,7 @@ x-production-env: &production-env
   MARKET_DEMO: "0"
   MARKET_BENCHMARK: "0"
   MARKET_SEED_DEMO: "0"
-  MARKET_ALLOWED_HOSTS: "127.0.0.1,localhost"
+  MARKET_ALLOWED_HOSTS: "127.0.0.1,localhost,web"
 
 x-production-app: &production-app
   env_file: !override

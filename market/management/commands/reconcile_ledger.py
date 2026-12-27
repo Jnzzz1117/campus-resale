@@ -2,6 +2,7 @@ import json
 
 from django.core.management.base import BaseCommand, CommandError
 
+from market.observability import observe_reconciliation
 from market.reconcile import collect_findings
 
 
@@ -14,6 +15,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         result = collect_findings()
+        passed = result["ok"] and not (options["strict"] and result["warnings"])
+        observe_reconciliation(passed)
         if options["json"]:
             self.stdout.write(json.dumps(result, ensure_ascii=False, indent=2))
         else:
@@ -24,5 +27,5 @@ class Command(BaseCommand):
             for warning in result["warnings"]:
                 self.stdout.write(f"WARNING {warning['name']}: {warning['count']}")
             self.stdout.write(json.dumps(result["summary"], ensure_ascii=False))
-        if not result["ok"] or options["strict"] and result["warnings"]:
+        if not passed:
             raise CommandError("Ledger reconciliation failed")

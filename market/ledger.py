@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import F
 
 from .models import JournalEntry, LedgerAccount, Order, Posting
+from .observability import JOURNAL
 
 CENT = Decimal("0.01")
 ZERO = Decimal("0.00")
@@ -108,6 +109,7 @@ def post_journal(*, order, kind, amount, lines, occurred_at=None):
                 for code, direction, value in normalized
             ]
         )
+        transaction.on_commit(JOURNAL.labels(kind).inc)
         return journal, True
 
 

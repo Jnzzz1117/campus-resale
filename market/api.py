@@ -39,6 +39,7 @@ from .forms import ListingForm, PriceForm
 from .ledger import wallet_balance, wallet_code
 from .live import CATALOG_GENERATION, catalog_benchmark_run, participating_orders
 from .models import Category, Condition, Listing, OrderEvent, Posting
+from .observability import CACHE
 from .payments import simulate_success, start_payment
 from .pricing import PRICING_DAYS, PRICING_MIN, estimate_price
 from .sell_agent import demo_example, infer_demo, marketplace_checks, start_draft
@@ -136,6 +137,7 @@ class Listings(viewsets.GenericViewSet):
             except (RedisError, OSError):
                 mode = "unavailable"
         if cached is not None:
+            CACHE.labels("hit").inc()
             headers = {"X-Shiji-Cache": "hit"}
             if settings.MARKET_BENCHMARK:
                 headers["X-Shiji-Catalog-Queries"] = "0"
@@ -161,6 +163,7 @@ class Listings(viewsets.GenericViewSet):
                 cache.set(key, {"generation": generation, "body": result}, timeout=45)
             except (RedisError, OSError):
                 mode = "unavailable"
+        CACHE.labels(mode).inc()
         headers = {"X-Shiji-Cache": mode}
         if settings.MARKET_BENCHMARK:
             headers["X-Shiji-Catalog-Queries"] = str(len(queries))
