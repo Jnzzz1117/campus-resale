@@ -58,9 +58,16 @@ def start_full(*, open_browser):
         runpy.run_path(str(ROOT / "ops" / "init_env.py"))
     command = [str(docker), "compose"]
     models = ROOT / "local-model"
+    optional = []
     if all((models / name).is_file() for name in ("Qwen3.5-0.8B-Q4_0.gguf", "mmproj-Qwen3.5-0.8B-Q8_0.gguf")):
+        optional.append("model")
+    if (models / "bge-small-zh-v1.5-f16.gguf").is_file():
+        optional.append("embed")
+    if len(optional) == 2:
         command.extend(["--profile", "model"])
     command.extend(["up", "-d", "--build", "--wait", "--wait-timeout", "120"])
+    if len(optional) == 1:
+        command.extend(["web", "worker", "beat", *optional])
     print("正在构建并启动拾集。", flush=True)
     try:
         completed = subprocess.run(command, cwd=ROOT, env=env, check=False)

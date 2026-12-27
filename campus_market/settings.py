@@ -140,6 +140,15 @@ SELL_MODEL_ORIGIN = os.environ.get("SELL_MODEL_ORIGIN", "http://127.0.0.1:8097")
 SELL_MODEL_NAME = "Qwen3.5-0.8B"
 SELL_MODEL_TIMEOUT = 60
 SELL_TOOL_CALLING = os.environ.get("SELL_TOOL_CALLING") == "1"
+SELL_EMBED_ORIGIN = os.environ.get("SELL_EMBED_ORIGIN", "http://127.0.0.1:8098")
+SELL_EMBED_MODEL = os.environ.get("SELL_EMBED_MODEL", "bge-small-zh-v1.5")
+SELL_EMBED_TIMEOUT = float(os.environ.get("SELL_EMBED_TIMEOUT", "5"))
+SELL_EMBED_CACHE_TTL = int(os.environ.get("SELL_EMBED_CACHE_TTL", "86400"))
+SELL_EMBED_QUERY_PREFIX = os.environ.get("SELL_EMBED_QUERY_PREFIX", "0") == "1"
+SELL_PRICING_MODE = os.environ.get(
+    "SELL_PRICING_MODE", "hybrid" if os.environ.get("SELL_EMBED_ORIGIN") else "tfidf"
+)
+SELL_PRICING_LEXICAL_WEIGHT = float(os.environ.get("SELL_PRICING_LEXICAL_WEIGHT", "0.65"))
 
 REDIS_URL = os.environ.get("MARKET_REDIS_URL", "")
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "shiji-local"}}

@@ -50,6 +50,9 @@ services:
     <<: *production-app
   model:
     networks: [private]
+  embed:
+    networks: [private]
+    ports: !reset []
   prometheus:
     networks: [private]
     ports: !reset []

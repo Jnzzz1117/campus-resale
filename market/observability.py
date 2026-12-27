@@ -51,8 +51,17 @@ RECONCILE_TIME = Gauge(
     "Last reconciliation Unix timestamp",
     multiprocess_mode="mostrecent",
 )
+EMBEDDING_REQUESTS = Counter("shiji_embedding_requests_total", "Embedding model HTTP requests", ["outcome"])
+EMBEDDING_CACHE = Counter("shiji_embedding_cache_total", "Embedding cache result per input text", ["result"])
+EMBEDDING_DURATION = Histogram(
+    "shiji_embedding_duration_seconds", "Embedding lookup duration", buckets=(*BUCKETS, 10, 30)
+)
+PRICING_RECALLS = Counter("shiji_pricing_recalls_total", "Completed price recalls", ["mode"])
 OUTBOX_TOPICS = ("payment.held", "payment.released", "payment.refunded", "order.cancelled")
 for metric, labels in (
+    (EMBEDDING_REQUESTS, ("ok", "error")),
+    (EMBEDDING_CACHE, ("hit", "miss", "bypass", "unavailable")),
+    (PRICING_RECALLS, ("tfidf", "hybrid", "tfidf-fallback")),
     (CACHE, ("hit", "miss", "bypass", "unavailable")),
     (PAYMENT, ("held", "refunded", "duplicate", "ignored", "rejected")),
     (JOURNAL, ("payment", "release", "refund")),

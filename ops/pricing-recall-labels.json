@@ -1,0 +1,1150 @@
+[
+  {
+    "id": "recall-01",
+    "title": "头戴式蓝牙耳机",
+    "category": "electronics",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 头戴式蓝牙耳机",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 头戴式蓝牙耳机",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 头戴式蓝牙耳机",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 头戴式蓝牙耳机",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 头戴式蓝牙耳机",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "128.00",
+    "tags": [
+      "literal"
+    ],
+    "note": "指向「头戴式蓝牙耳机」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-02",
+    "title": "包耳无线耳麦",
+    "category": "electronics",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 头戴式蓝牙耳机",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 头戴式蓝牙耳机",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 头戴式蓝牙耳机",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 头戴式蓝牙耳机",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 头戴式蓝牙耳机",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "128.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「头戴式蓝牙耳机」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-03",
+    "title": "通勤无线头戴听音设备",
+    "category": "electronics",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 头戴式蓝牙耳机",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 头戴式蓝牙耳机",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 头戴式蓝牙耳机",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 头戴式蓝牙耳机",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 头戴式蓝牙耳机",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "128.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「头戴式蓝牙耳机」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-04",
+    "title": "高等数学与线性代数教材套装",
+    "category": "books",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 高等数学与线性代数教材套装",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 高等数学与线性代数教材套装",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 高等数学与线性代数教材套装",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 高等数学与线性代数教材套装",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 高等数学与线性代数教材套装",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "35.00",
+    "tags": [
+      "literal"
+    ],
+    "note": "指向「高等数学与线性代数教材套装」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-05",
+    "title": "微积分和矩阵课本合集",
+    "category": "books",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 高等数学与线性代数教材套装",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 高等数学与线性代数教材套装",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 高等数学与线性代数教材套装",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 高等数学与线性代数教材套装",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 高等数学与线性代数教材套装",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "35.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「高等数学与线性代数教材套装」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-06",
+    "title": "大一高数线代用书整套",
+    "category": "books",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 高等数学与线性代数教材套装",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 高等数学与线性代数教材套装",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 高等数学与线性代数教材套装",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 高等数学与线性代数教材套装",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 高等数学与线性代数教材套装",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "35.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「高等数学与线性代数教材套装」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-07",
+    "title": "轻量羽毛球拍",
+    "category": "sports",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 轻量羽毛球拍",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 轻量羽毛球拍",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 轻量羽毛球拍",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 轻量羽毛球拍",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 轻量羽毛球拍",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "68.00",
+    "tags": [
+      "literal"
+    ],
+    "note": "指向「轻量羽毛球拍」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-08",
+    "title": "4U羽球单拍",
+    "category": "sports",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 轻量羽毛球拍",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 轻量羽毛球拍",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 轻量羽毛球拍",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 轻量羽毛球拍",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 轻量羽毛球拍",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "68.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「轻量羽毛球拍」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-09",
+    "title": "轻身羽球挥拍器材",
+    "category": "sports",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 轻量羽毛球拍",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 轻量羽毛球拍",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 轻量羽毛球拍",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 轻量羽毛球拍",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 轻量羽毛球拍",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "68.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「轻量羽毛球拍」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-10",
+    "title": "橘色蘑菇台灯",
+    "category": "dorm",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 橘色蘑菇台灯",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 橘色蘑菇台灯",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 橘色蘑菇台灯",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 橘色蘑菇台灯",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 橘色蘑菇台灯",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "30.00",
+    "tags": [
+      "literal"
+    ],
+    "note": "指向「橘色蘑菇台灯」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-11",
+    "title": "床头暖光小桌灯",
+    "category": "dorm",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 橘色蘑菇台灯",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 橘色蘑菇台灯",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 橘色蘑菇台灯",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 橘色蘑菇台灯",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 橘色蘑菇台灯",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "30.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「橘色蘑菇台灯」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-12",
+    "title": "菇形橙色宿舍照明",
+    "category": "dorm",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 橘色蘑菇台灯",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 橘色蘑菇台灯",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 橘色蘑菇台灯",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 橘色蘑菇台灯",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 橘色蘑菇台灯",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "30.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「橘色蘑菇台灯」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-13",
+    "title": "奶油绿机械键盘",
+    "category": "electronics",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 奶油绿机械键盘",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 奶油绿机械键盘",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 奶油绿机械键盘",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 奶油绿机械键盘",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 奶油绿机械键盘",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "145.00",
+    "tags": [
+      "literal"
+    ],
+    "note": "指向「奶油绿机械键盘」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-14",
+    "title": "薄荷绿独立轴体打字板",
+    "category": "electronics",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 奶油绿机械键盘",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 奶油绿机械键盘",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 奶油绿机械键盘",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 奶油绿机械键盘",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 奶油绿机械键盘",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "145.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「奶油绿机械键盘」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-15",
+    "title": "浅绿带机械轴的输入设备",
+    "category": "electronics",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 奶油绿机械键盘",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 奶油绿机械键盘",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 奶油绿机械键盘",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 奶油绿机械键盘",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 奶油绿机械键盘",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "145.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「奶油绿机械键盘」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-16",
+    "title": "蓝白条纹帆布包",
+    "category": "dorm",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 蓝白条纹帆布包",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 蓝白条纹帆布包",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 蓝白条纹帆布包",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 蓝白条纹帆布包",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 蓝白条纹帆布包",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "19.00",
+    "tags": [
+      "literal"
+    ],
+    "note": "指向「蓝白条纹帆布包」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-17",
+    "title": "海军风棉布单肩袋",
+    "category": "dorm",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 蓝白条纹帆布包",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 蓝白条纹帆布包",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 蓝白条纹帆布包",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 蓝白条纹帆布包",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 蓝白条纹帆布包",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "19.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「蓝白条纹帆布包」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-18",
+    "title": "蓝白相间的托特手提袋",
+    "category": "dorm",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 蓝白条纹帆布包",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 蓝白条纹帆布包",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 蓝白条纹帆布包",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 蓝白条纹帆布包",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 蓝白条纹帆布包",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "19.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「蓝白条纹帆布包」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-19",
+    "title": "室外训练篮球",
+    "category": "sports",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 室外训练篮球",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 室外训练篮球",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 室外训练篮球",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 室外训练篮球",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 室外训练篮球",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "40.00",
+    "tags": [
+      "literal"
+    ],
+    "note": "指向「室外训练篮球」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-20",
+    "title": "七号户外练习球",
+    "category": "sports",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 室外训练篮球",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 室外训练篮球",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 室外训练篮球",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 室外训练篮球",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 室外训练篮球",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "40.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「室外训练篮球」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-21",
+    "title": "操场用标准七号篮皮球",
+    "category": "sports",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 室外训练篮球",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 室外训练篮球",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 室外训练篮球",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 室外训练篮球",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 室外训练篮球",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "40.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「室外训练篮球」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-22",
+    "title": "横线笔记本和铅笔套装",
+    "category": "books",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 横线笔记本和铅笔套装",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 横线笔记本和铅笔套装",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 横线笔记本和铅笔套装",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 横线笔记本和铅笔套装",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 横线笔记本和铅笔套装",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "10.00",
+    "tags": [
+      "literal"
+    ],
+    "note": "指向「横线笔记本和铅笔套装」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-23",
+    "title": "有格线的小册子配石墨笔",
+    "category": "books",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 横线笔记本和铅笔套装",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 横线笔记本和铅笔套装",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 横线笔记本和铅笔套装",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 横线笔记本和铅笔套装",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 横线笔记本和铅笔套装",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "10.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「横线笔记本和铅笔套装」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-24",
+    "title": "记课堂内容的纸本和木杆笔",
+    "category": "books",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 横线笔记本和铅笔套装",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 横线笔记本和铅笔套装",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 横线笔记本和铅笔套装",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 横线笔记本和铅笔套装",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 横线笔记本和铅笔套装",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "10.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「横线笔记本和铅笔套装」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-25",
+    "title": "银色便携数码相机",
+    "category": "electronics",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 银色便携数码相机",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 银色便携数码相机",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 银色便携数码相机",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 银色便携数码相机",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 银色便携数码相机",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "375.00",
+    "tags": [
+      "literal"
+    ],
+    "note": "指向「银色便携数码相机」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-26",
+    "title": "银白口袋卡片机",
+    "category": "electronics",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 银色便携数码相机",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 银色便携数码相机",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 银色便携数码相机",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 银色便携数码相机",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 银色便携数码相机",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "375.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「银色便携数码相机」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-27",
+    "title": "可随身携带的银白电子照相机",
+    "category": "electronics",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [
+      {
+        "title": "自用 · 银色便携数码相机",
+        "grade": 3
+      },
+      {
+        "title": "毕业转出 · 银色便携数码相机",
+        "grade": 3
+      },
+      {
+        "title": "闲置 · 银色便携数码相机",
+        "grade": 3
+      },
+      {
+        "title": "同校转让 · 银色便携数码相机",
+        "grade": 3
+      },
+      {
+        "title": "学生自用 · 银色便携数码相机",
+        "grade": 3
+      }
+    ],
+    "expected_quote": true,
+    "expected_price": "375.00",
+    "tags": [
+      "synonym",
+      "no_trigram"
+    ],
+    "note": "指向「银色便携数码相机」这一组；参考价取该组五笔成交中位数。"
+  },
+  {
+    "id": "recall-28",
+    "title": "录音笔",
+    "category": "electronics",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "hard_negative"
+    ],
+    "note": "电子同类下没有录音笔成交，不能用耳机或相机报价。"
+  },
+  {
+    "id": "recall-29",
+    "title": "相机镜头保护盖",
+    "category": "electronics",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "hard_negative"
+    ],
+    "note": "镜头盖是配件，不能用整机照片设备报价。"
+  },
+  {
+    "id": "recall-30",
+    "title": "蓝牙耳机保护包",
+    "category": "electronics",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "hard_negative"
+    ],
+    "note": "收纳包不能与耳机整机比较。"
+  },
+  {
+    "id": "recall-31",
+    "title": "头戴式蓝牙耳机",
+    "category": "electronics",
+    "condition": "fair",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "hard_negative",
+      "condition_negative"
+    ],
+    "note": "演示成交同款集中在成色良好。"
+  },
+  {
+    "id": "recall-32",
+    "title": "橘色蘑菇台灯",
+    "category": "dorm",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "hard_negative",
+      "condition_negative"
+    ],
+    "note": "近全新组有帆布包成交，无台灯。"
+  },
+  {
+    "id": "recall-33",
+    "title": "室外训练篮球",
+    "category": "sports",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "hard_negative",
+      "condition_negative"
+    ],
+    "note": "近全新组有球拍成交，无训练篮球。"
+  },
+  {
+    "id": "recall-34",
+    "title": "彩色便签纸",
+    "category": "books",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "hard_negative"
+    ],
+    "note": "便签与横线本和铅笔套装不同。"
+  },
+  {
+    "id": "recall-35",
+    "title": "乒乓球拍",
+    "category": "sports",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "hard_negative"
+    ],
+    "note": "球拍词面接近，运动品类不同。"
+  },
+  {
+    "id": "recall-36",
+    "title": "横线笔记本和铅笔套装",
+    "category": "electronics",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "cross_category_negative"
+    ],
+    "note": "书本文具不应在数码分类中成交匹配。"
+  },
+  {
+    "id": "recall-37",
+    "title": "止滑瑜伽垫",
+    "category": "sports",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "no_match"
+    ],
+    "note": "无同用途运动器材成交。"
+  },
+  {
+    "id": "recall-38",
+    "title": "宿舍吹风机",
+    "category": "dorm",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "no_match"
+    ],
+    "note": "宿舍用品组无吹风机成交。"
+  },
+  {
+    "id": "recall-39",
+    "title": "英国小说合集",
+    "category": "books",
+    "condition": "good",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "no_match"
+    ],
+    "note": "教材组无同题材小说。"
+  },
+  {
+    "id": "recall-40",
+    "title": "钥匙扣",
+    "category": "dorm",
+    "condition": "like_new",
+    "sample": "demo",
+    "relevant": [],
+    "expected_quote": false,
+    "expected_price": null,
+    "tags": [
+      "no_match"
+    ],
+    "note": "与在该成色成交的帆布包不同。"
+  }
+]

@@ -34,6 +34,8 @@ flowchart LR
 
 - [Phase 3 设计](docs/phase-3-design.md) · [指标与结构化日志](docs/phase-3-1-observability.md) · [监控与告警](docs/phase-3-2-monitoring.md) · [规模压测](docs/phase-3-3-loadtest.md) · [最终验收](docs/phase-3-4-docs.md)
 
+- [Phase 4 语义定价](docs/phase-4-1-embedding-pricing.md) · [召回评测](docs/pricing-recall-eval.md)
+
 ## 技术栈
 
 - 服务端使用 Django 5.2、DRF 3.18 和 drf-spectacular。会话使用 Session 与 CSRF 保护。MySQL 8.4 存储全栈版数据，Redis 7 支持商品缓存与消息。
@@ -154,9 +156,17 @@ docker compose exec -T web python manage.py reconcile_ledger --strict
 
 耳机演示会从 5 笔模拟成交得到 128 元的参考中位价。该价格来自检索结果，可以按样本手工复算。
 
+### 语义定价召回
+
+Docker 的 `--profile model` 同时启动生成模型和私网 BGE 向量服务。将 [BGE-small-zh-v1.5 GGUF](https://huggingface.co/CompendiumLabs/bge-small-zh-v1.5-gguf/resolve/main/bge-small-zh-v1.5-f16.gguf) 保存为 `local-model/bge-small-zh-v1.5-f16.gguf`。文件为 47,886,240 字节，SHA-256 为 `ab9b81d9cd329c712eee379cf0068eabe6a5e2a01d0def61535eba9384085e2c`。
+
+Docker 默认 `SELL_PRICING_MODE=hybrid`，可在 `.env` 改为 `tfidf`。经典版本机默认使用 TF-IDF。模型不可用时保留词面定价。缓存失败时直接查询模型；向量默认缓存 24 小时。相关变量 `SELL_EMBED_ORIGIN`、`SELL_EMBED_MODEL`、`SELL_EMBED_TIMEOUT`、`SELL_EMBED_CACHE_TTL`、`SELL_EMBED_QUERY_PREFIX` 和 `SELL_PRICING_LEXICAL_WEIGHT` 见 [.env 示例](.env.example)。
+
+40 条模拟数据标注中，混合召回 Recall@5 为 0.4667，TF-IDF 为 0.3259，二者均有 1/13 假报价。耳机仍由 5 笔模拟成交算出 128.00 元。参见[定价评测](docs/pricing-recall-eval.md)和[模型与降级实测](docs/phase-4-1-embedding-pricing.md)。
+
 ### 本地模型环境
 
-`start.cmd` 找到两份 GGUF 权重时会同时启动模型容器。新版网页默认绑定本机 8096 端口，模型的 8097 端口只在 Compose 网络内使用。源码包不含模型权重和数据库。
+`start.cmd` 找到对应的 GGUF 权重后会启动生成模型与语义向量服务。新版网页默认绑定本机 8096 端口，模型的 8097 端口只在 Compose 网络内使用。源码包不含模型权重和数据库。
 
 在新的 Windows 环境，将以下文件放到项目下的 `local-model`。
 

@@ -31,7 +31,12 @@ def main():
         results = []
         for threshold in THRESHOLDS:
             estimate = estimate_price(
-                title=title, category=category, condition=condition, demo=True, min_score=threshold
+                title=title,
+                category=category,
+                condition=condition,
+                demo=True,
+                min_score=threshold,
+                mode="tfidf",
             )
             results.append(
                 {
