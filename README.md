@@ -1,6 +1,32 @@
 # 拾集 · 校园二手交易与智能帮卖平台
 
-同学可以在这里发布闲置、预订单件商品、约定面交时间。卖家能查找近期相似成交，为自己的商品定价。多人争抢同一件商品时，系统只接受一笔有效预订。每个建议价格都能追溯到对应的成交样本。
+面向校园场景的全栈交易应用，支持单件商品的并发预订、实时订单和本地模型帮卖。
+
+![CI 徽章占位](https://img.shields.io/badge/CI-pending-lightgrey)
+
+- 商品发布、筛选、预订、面交留言，以及逾期关单。
+- 公开商品列表缓存、相似成交检索和可追溯建议价。
+- 从图文生成草稿、多轮只读工具调用和卖家确认发布。
+
+```mermaid
+flowchart LR
+  browser["浏览器"] -->|"生产 HTTPS / WSS"| proxy["Nginx"]
+  proxy --> web["Vue 页面 / Django ASGI"]
+  web --> db["MySQL"]
+  web --> redis["Redis"]
+  web --> model["本地模型"]
+  beat["Celery Beat"] --> redis
+  redis --> worker["Celery Worker"]
+  worker --> db
+```
+
+## 文档索引
+
+- [架构与五张流程图](docs/architecture.md)
+- ADR [基础设施](docs/adr/0001-mysql-redis-celery-channels.md)、[版本化缓存](docs/adr/0002-versioned-catalog-cache.md)、[本地模型与规则兜底](docs/adr/0003-local-model-and-rule-fallback.md)
+- [Phase 1 设计](docs/phase-1-design.md) · [工具链](docs/phase-1-1-toolchain.md) · [覆盖率](docs/phase-1-2-coverage.md) · [CI](docs/phase-1-3-ci.md)
+- [生产化](docs/phase-1-4-production.md) · [恢复演练](docs/phase-1-5-backup.md) · [文档与最终验收](docs/phase-1-6-documentation.md)
+- [备份恢复手册](docs/runbook.md) · [Redis 压测](bench-results/catalog.json) · [帮卖评测](docs/sell-agent-eval.md) · [定价评测](docs/pricing-eval.md)
 
 ## 技术栈
 
@@ -160,6 +186,8 @@ SQLite 使用 IMMEDIATE 事务，写操作会排队。数据库唯一约束处�
 现有 43 项用例的行覆盖率基线为 85.34%（1,676/1,964 行）。新增关键回归后，两个包的行覆盖率为 90.22%（1,863/2,065 行），门槛为 85%。见 [1.2 覆盖率证据](docs/phase-1-2-coverage.md)。
 
 GitHub Actions 定义了 Ruff、SQLite 覆盖率、MySQL 8.4、Vue 构建和镜像构建五个任务，SQLite 任务上传 XML 报告。模型权重不进入 CI。[1.3 本机验证与远程运行状态](docs/phase-1-3-ci.md)。
+
+Phase 1 最终行覆盖率为 90.06%（1866/2072 行），详见 [最终结果](docs/phase-1-6-documentation.md)。
 
 ## 自动化测试
 

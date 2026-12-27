@@ -1,0 +1,92 @@
+# 拾集架构
+
+## 容器拓扑
+
+生产覆盖层只发布 Nginx 的宿主机端口。基础 Compose 供本机演示，使用 Daphne。两套 Compose 各用独立的数据卷。
+
+```mermaid
+flowchart LR
+  browser["浏览器"] -->|"HTTPS / WSS"| nginx["Nginx"]
+  cert["OpenSSL 初始化容器"] --> tls["证书卷"]
+  tls --> nginx
+  nginx -->|"API、页面、静态、WebSocket"| web["Django + Uvicorn"]
+  nginx -->|"读取商品照片"| media["媒体卷"]
+  web --> media
+  web --> db["MySQL 8.4"]
+  web --> redis["Redis 7"]
+  web --> model["llama.cpp / Qwen3.5"]
+  beat["Celery Beat"] -->|"定时任务"| redis
+  redis -->|"队列"| worker["Celery Worker"]
+  worker -->|"处理过期预订"| db
+  worker -->|"缓存与订单事件"| redis
+```
+
+## 商品列表请求
+
+```mermaid
+flowchart TD
+  vue["Vue 发起 GET 商品列表"] --> params["DRF 规范化查询、分类、排序、页码"]
+  params --> cache["Redis 批量读缓存版本和结果"]
+  cache --> match{"结果对应当前版本？"}
+  match -->|是| hit["返回缓存页"]
+  match -->|"否或缓存不可用"| sql["MySQL 查在售商品并分页"]
+  sql --> fill["尽力写入带版本的结果，设置 TTL"]
+  fill --> response["返回商品页"]
+```
+
+版本随列表相关写入的事务提交而切换。演示压测可显式绕过缓存。
+
+## 订单状态机
+
+```mermaid
+stateDiagram-v2
+  [*] --> Reserved: 预订成功
+  Reserved --> Completed: 卖家确认交接
+  Reserved --> Cancelled: 交易方取消或任务关单
+  Completed --> [*]
+  Cancelled --> [*]
+```
+
+预订将商品从在售置为预订。确认交接后商品售出，取消则释放商品并更新版本号。重复预订和重复状态操作按服务层规则返回已有结果。MySQL 上的生成列唯一索引限制同一商品的有效订单。
+
+## 数据关系
+
+```mermaid
+erDiagram
+  AUTH_USER ||--o{ LISTING : sells
+  AUTH_USER ||--o{ MARKET_ORDER : buys
+  LISTING ||--o{ MARKET_ORDER : has
+  MARKET_ORDER ||--o{ ORDER_EVENT : records
+  MARKET_ORDER ||--o{ ORDER_NOTE : receives
+  AUTH_USER ||--o{ ORDER_EVENT : acts
+  AUTH_USER ||--o{ ORDER_NOTE : writes
+  AUTH_USER ||--o{ SELLING_DRAFT : owns
+  LISTING o|--o| SELLING_DRAFT : published_from
+```
+
+订单包含约定价格和关闭时间，事件记录动作人以及是否自动触发。草稿生成过程可以查成交和同名商品，发布时单独确认。草稿与订单只能由有权访问的账号读取。
+
+## 缓存与消息流
+
+```mermaid
+sequenceDiagram
+  participant U as 买家或卖家
+  participant W as API / 订单服务
+  participant D as MySQL
+  participant C as Redis 缓存
+  participant L as Redis Channels
+  participant S as 已授权的 WebSocket
+  U->>W: 发起订单、留言或状态操作
+  W->>D: 校验权限与状态，事务写入
+  D-->>W: 提交成功
+  opt 商品列表变化
+    W->>C: on_commit 更新列表版本
+  end
+  opt 有订单更新事件
+    W->>L: on_commit 推送订单组事件
+    L-->>S: order_changed
+    S->>W: 客户端重查订单
+  end
+```
+
+过期订单由同一服务层处理，Worker 与 Web 可通过共享通道层互通。WebSocket 断线重连后，界面重新读取订单。Redis 不可用时的缓存降级不会撤销已经提交的交易。
