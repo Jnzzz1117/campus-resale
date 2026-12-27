@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 
 from celery import shared_task
@@ -6,7 +7,10 @@ from django.utils import timezone
 
 from .models import Order, Payment
 from .outbox import relay_once
+from .reconcile import collect_findings
 from .services import expire_order
+
+logger = logging.getLogger(__name__)
 
 
 @shared_task
@@ -24,3 +28,12 @@ def expire_reservations():
 @shared_task
 def relay_outbox():
     return relay_once()
+
+
+@shared_task
+def reconcile_ledger_task():
+    result = collect_findings()
+    if not result["ok"]:
+        failures = [name for name, item in result["checks"].items() if not item["passed"]]
+        logger.error("Ledger reconciliation failed: %s", ", ".join(failures))
+    return result
