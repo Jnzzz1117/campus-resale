@@ -2,6 +2,7 @@ import json
 from contextlib import contextmanager
 from decimal import Decimal
 from io import BytesIO, StringIO
+from threading import Event
 from unittest.mock import Mock, patch
 from urllib.error import URLError
 
@@ -11,7 +12,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from prometheus_client import REGISTRY
 from redis.exceptions import RedisError
 
-from market.embeddings import DIMENSION, EmbeddingUnavailable, embed_texts
+from market.embeddings import COOLDOWN_KEY, DIMENSION, EmbeddingUnavailable, embed_texts
 from market.pricing import estimate_price
 
 QUERY = {"title": "头戴式蓝牙耳机", "category": "electronics", "condition": "good", "demo": True}
@@ -64,6 +65,7 @@ class EmbeddingTests(SimpleTestCase):
 
     def test_invalid_count_dimension_nan_and_zero_are_rejected(self):
         for rows in ([], [[1.0]], [[float("nan"), *FIRST[1:]]], [[0.0] * DIMENSION]):
+            cache.delete(COOLDOWN_KEY)
             with self.subTest(rows=len(rows)), response(rows), self.assertRaises(EmbeddingUnavailable):
                 embed_texts(["异常结果"])
 
@@ -84,6 +86,56 @@ class EmbeddingTests(SimpleTestCase):
             embed_texts(["网络故障"])
         self.assertEqual(sample("embedding_requests_total", outcome="error") - before, 1)
 
+    def test_cooldown_skips_http_until_marker_expires(self):
+        now = 1_000
+        with patch("django.core.cache.backends.locmem.time.time", side_effect=lambda: now):
+            with patch("market.embeddings.request_batch", side_effect=EmbeddingUnavailable) as request:
+                for _ in range(2):
+                    with self.assertRaises(EmbeddingUnavailable):
+                        embed_texts(["故障向量"])
+                request.assert_called_once_with(["故障向量"])
+            now += 31
+            with response([FIRST]) as opener:
+                self.assertEqual(embed_texts(["故障向量"]), [FIRST])
+            opener.open.assert_called_once()
+
+    def test_cached_vectors_are_served_during_cooldown(self):
+        with response([FIRST]):
+            self.assertEqual(embed_texts(["向量已缓存"]), [FIRST])
+        cache.set(COOLDOWN_KEY, True, 30)
+        with patch("market.embeddings.build_opener") as opener:
+            self.assertEqual(embed_texts(["向量已缓存"]), [FIRST])
+        opener.assert_not_called()
+        self.assertTrue(cache.get(COOLDOWN_KEY))
+
+    def test_success_clears_cooldown_written_midrequest(self):
+        def request(_):
+            cache.set(COOLDOWN_KEY, True, 30)
+            return [FIRST]
+
+        with patch("market.embeddings.request_batch", side_effect=request):
+            self.assertEqual(embed_texts(["服务恢复"]), [FIRST])
+        self.assertIsNone(cache.get(COOLDOWN_KEY))
+
+    @override_settings(SELL_EMBED_TIMEOUT=0.05)
+    def test_request_budget_includes_stalled_lookup(self):
+        release = Event()
+        started = Event()
+
+        def stalled(*args, **kwargs):
+            started.set()
+            release.wait(2)
+            raise URLError("stalled")
+
+        try:
+            with patch("market.embeddings.read_vectors", side_effect=stalled):
+                with self.assertRaisesRegex(EmbeddingUnavailable, "TimeoutError"):
+                    embed_texts(["服务名解析阻塞"])
+            self.assertTrue(started.is_set())
+            self.assertTrue(cache.get(COOLDOWN_KEY))
+        finally:
+            release.set()
+
 
 class PricingRecallTests(TestCase):
     @classmethod
@@ -102,6 +154,26 @@ class PricingRecallTests(TestCase):
         self.assertEqual(hybrid["suggestion"], Decimal("128.00"))
         self.assertEqual(len(hybrid["samples"]), 5)
         self.assertTrue(all("耳机" in sample["title"] for sample in hybrid["samples"]))
+
+    @override_settings(SELL_PRICING_MODE="hybrid")
+    def test_hybrid_recovers_after_the_outage_marker_is_cleared(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        with patch("market.embeddings.request_batch", side_effect=EmbeddingUnavailable) as request:
+            first = estimate_price(**QUERY)
+            second = estimate_price(**QUERY)
+        self.assertEqual(first, second)
+        self.assertEqual(first["mode"], "tfidf-fallback")
+        request.assert_called_once()
+        self.assertTrue(cache.get(COOLDOWN_KEY))
+        cache.delete(COOLDOWN_KEY)
+
+        def vectors(texts):
+            return [FIRST if "耳机" in name else SECOND for name in texts]
+
+        with patch("market.embeddings.request_batch", side_effect=vectors):
+            self.assertEqual(estimate_price(**QUERY)["mode"], "hybrid")
+        self.assertIsNone(cache.get(COOLDOWN_KEY))
 
     def test_lexical_weight_changes_hybrid_order(self):
         def vectors(texts):

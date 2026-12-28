@@ -39,7 +39,7 @@ description 用自然中文整理用户明确给出的事实。不要添加品�
 TOOL_INSTRUCTIONS = (
     "你在审核校园二手商品草稿。请选择需要的只读工具，每次调用一个。"
     "需要检查发布规则，已知品名和分类时检查重复，字段齐全时检索相似成交。"
-    "按提供的每个工具执行一次，收到结果后不要重复该工具。全部完成后回答 DONE。"
+    "收到工具结果后，不要重复该工具。完成审核后回答 DONE。"
 )
 TOOL_DESCRIPTIONS = {
     "check_policy": "检查当前草稿是否存在限制交易内容",
@@ -49,6 +49,9 @@ TOOL_DESCRIPTIONS = {
     "list_active_competition": "品名与分类齐全时，查其他卖家的同类在售数量和价格区间",
 }
 TOOL_TIMEOUT_SECONDS = 15
+OPTIONAL_TOOL_TIMEOUT_SECONDS = 0.5
+OPTIONAL_TOOLS = frozenset({"get_market_stats", "list_active_competition"})
+OPTIONAL_INSTRUCTIONS = "请选择一项商品统计工具，参数为空。每个工具最多执行一次。"
 
 
 def _read_json(request, timeout):
@@ -117,6 +120,14 @@ def analyze_item(description, image=None):
 
 
 def choose_marketplace_tools(context, permitted, run_tool):
+    return choose_tools(context, permitted - OPTIONAL_TOOLS, run_tool, optional=False)
+
+
+def choose_optional_tools(context, permitted, run_tool):
+    return choose_tools(context, permitted & OPTIONAL_TOOLS, run_tool, optional=True)
+
+
+def choose_tools(context, permitted, run_tool, *, optional):
     tools = [
         {
             "type": "function",
@@ -130,17 +141,21 @@ def choose_marketplace_tools(context, permitted, run_tool):
         if name in permitted
     ]
     messages = [
-        {"role": "system", "content": TOOL_INSTRUCTIONS},
+        {"role": "system", "content": OPTIONAL_INSTRUCTIONS if optional else TOOL_INSTRUCTIONS},
         {
             "role": "user",
             "content": "现有草稿：" + ", ".join(f"{key}={value}" for key, value in context.items()),
         },
     ]
-    deadline = perf_counter() + TOOL_TIMEOUT_SECONDS
+    deadline = perf_counter() + (OPTIONAL_TOOL_TIMEOUT_SECONDS if optional else TOOL_TIMEOUT_SECONDS)
     called = []
     seen_ids = set()
+    last_round_seconds = 0
     for _ in range(len(tools)):
-        timeout = deadline - perf_counter()
+        round_started = perf_counter()
+        timeout = deadline - round_started
+        if optional and called and timeout < last_round_seconds:
+            break
         if timeout <= 0:
             raise ModelUnavailable("Tool dialog timed out")
         data = json.dumps(
@@ -148,9 +163,9 @@ def choose_marketplace_tools(context, permitted, run_tool):
                 "model": settings.SELL_MODEL_NAME,
                 "messages": messages,
                 "tools": tools,
-                "tool_choice": "required",
+                "tool_choice": "auto" if optional and called else "required",
                 "parallel_tool_calls": False,
-                "max_tokens": 128,
+                "max_tokens": 64 if optional else 128,
                 "temperature": 0,
                 "chat_template_kwargs": {"enable_thinking": False},
             },
@@ -162,7 +177,13 @@ def choose_marketplace_tools(context, permitted, run_tool):
             headers={"Content-Type": "application/json"},
         )
         try:
-            choice = _read_json(request, timeout)["choices"][0]
+            response = _read_json(request, timeout)
+        except (HTTPException, URLError, OSError, ValueError) as exc:
+            raise ModelUnavailable from exc
+        if perf_counter() >= deadline:
+            raise ModelUnavailable("Tool dialog timed out")
+        try:
+            choice = response["choices"][0]
             message = choice["message"]
             calls = message.get("tool_calls") or []
             if choice["finish_reason"] != "tool_calls" or len(calls) != 1:
@@ -180,22 +201,16 @@ def choose_marketplace_tools(context, permitted, run_tool):
                 or json.loads(call["function"]["arguments"]) != {}
             ):
                 raise ValueError("Invalid marketplace tool call")
-        except (
-            HTTPException,
-            URLError,
-            OSError,
-            KeyError,
-            IndexError,
-            TypeError,
-            ValueError,
-            AttributeError,
-        ) as exc:
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
+            if optional:
+                break
             raise ModelUnavailable from exc
-        if perf_counter() >= deadline:
-            raise ModelUnavailable("Tool dialog timed out")
         result = run_tool(name)
+        if optional and perf_counter() >= deadline:
+            raise ModelUnavailable("Optional tool dialog timed out")
         called.append(name)
         seen_ids.add(call_id)
+        last_round_seconds = perf_counter() - round_started
         messages.extend(
             [
                 {"role": "assistant", "content": "", "tool_calls": [call]},

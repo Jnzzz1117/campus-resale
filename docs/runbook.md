@@ -91,7 +91,7 @@ Prometheus 和 Grafana 分别绑定本机的 9090、3000 端口。生产覆盖�
 
 1. 检查 `docker compose --profile model ps embed model web`。模型日志只需查看启动状态、读取模型失败或超时信息。
 2. 用标准库从 Web 容器访问私网向量服务。`docker compose exec -T web python -c "import urllib.request,json; q=urllib.request.Request('http://embed:8098/v1/embeddings',data=json.dumps(dict(input=['探针'])).encode(),headers={'Content-Type':'application/json'}); print(len(json.load(urllib.request.urlopen(q,timeout=15))['data'][0]['embedding']))"`。正常为 512。
-3. 用 `docker compose --profile model up -d --wait embed` 恢复向量服务。之后的新缓存未命中会自动重新请求模型。`shiji_embedding_requests_total{outcome="error"}` 和 `shiji_pricing_recalls_total{mode="tfidf-fallback"}` 可区分请求失败和降级。演示断开服务后实测降级请求约 7.91 秒，端到端含服务名解析。
+3. 用 `docker compose --profile model up -d --wait embed` 恢复向量服务。之后的新缓存未命中会自动重新请求模型。`shiji_embedding_requests_total{outcome="error"}` 和 `shiji_pricing_recalls_total{mode="tfidf-fallback"}` 可区分请求失败和降级。每批向量请求默认最多等待 2.0 秒，涵盖服务名解析与 HTTP 请求。失败后 Redis 标记冷却 30 秒，未缓存的查询直接用 TF-IDF，已缓存向量继续使用。恢复后可等待冷却到期，或清除 `shiji:1:shiji:embed:down:v1` 键以立即验证。
 4. 排查旧向量时，先用 `docker compose exec -T redis redis-cli -n 1 --scan --pattern 'shiji:1:shiji:embed:v1:*'` 查看向量键。只需清理某条向量时，按确认的完整键运行 `docker compose exec -T redis redis-cli -n 1 UNLINK <完整向量键>`。保留交易、会话、列表缓存和限流键。
 5. 生成模型不可用时，草稿会显示文字规则来源，缺字段在审核页补齐。修订 503 可结合 `X-Request-ID` 和 `shiji_sell_revisions_total{outcome="failed"}` 核对，已保存草稿可以重新打开。429 请检查修订账号额度，409 请先刷新草稿。
 

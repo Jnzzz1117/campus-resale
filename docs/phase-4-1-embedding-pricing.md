@@ -41,6 +41,20 @@ Result keys: embedding, index, object
 
 五笔耳机金额为 95、109、128、145、159 元。停机时宿主探针实测耗时超过 Python 的 5 秒 socket 超时设置，端到端包含容器服务名解析等开销。已缓存向量仍可用。开发原生启动默认 TF-IDF，Docker 默认 Hybrid，可通过 `SELL_PRICING_MODE=tfidf` 切回。设计取舍见 [ADR 0006](adr/0006-embedding-pricing-recall.md)。
 
+## Phase 4.5 停机、冷却与恢复
+
+同一查询在 Phase 4.5 修改前再次实测，冷请求用时 4,058.443 ms。上表 7,908.750 ms 来自 v0.4.0 的故障演练，两次均为独立实测。当前每个请求批次有 2.0 秒墙钟等待上限。失败后标记冷却 30 秒，全部向量已缓存的请求可继续使用 Hybrid。缺失向量时，冷却期内直接回退 TF-IDF。成功请求会清除冷却标记。
+
+| 探针 | HTTP | 模式 | 成交笔数 | 建议价 | 客户端耗时 ms |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 模型在线，先温热查询 | 200 | hybrid | 5 | 128.00 | 69.065 |
+| 停 embed，向量已缓存 | 200 | hybrid | 5 | 128.00 | 42.012 |
+| 停 embed，清理向量与冷却标记 | 200 | tfidf-fallback | 5 | 128.00 | 2,037.646 |
+| 停 embed，冷却内重复 | 200 | tfidf-fallback | 5 | 128.00 | 33.348 |
+| 重启 embed 并清理冷却标记 | 200 | hybrid | 5 | 128.00 | 66.390 |
+
+停机后清除该查询对应的 11 个向量缓存键及冷却标记。冷请求使 `shiji_embedding_requests_total{outcome="error"}` 增加 1，冷却期间的重复请求增加 0。恢复演练主动清除标记，正常请求也会在冷却到期后重试。命令和输出见[回归证据](phase-4-5-regression-fix.md)。
+
 ## 演示回归
 
 ```powershell

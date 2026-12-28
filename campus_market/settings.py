@@ -143,7 +143,8 @@ SELL_TOOL_CALLING = os.environ.get("SELL_TOOL_CALLING") == "1"
 SELL_EMBED_ORIGIN = os.environ.get("SELL_EMBED_ORIGIN", "http://127.0.0.1:8098")
 SELL_EMBED_MODEL = os.environ.get("SELL_EMBED_MODEL", "bge-small-zh-v1.5")
 SELL_REVISE_MAX_TURNS = int(os.environ.get("SELL_REVISE_MAX_TURNS", "10"))
-SELL_EMBED_TIMEOUT = float(os.environ.get("SELL_EMBED_TIMEOUT", "5"))
+SELL_EMBED_TIMEOUT = float(os.environ.get("SELL_EMBED_TIMEOUT", "2.0"))
+SELL_EMBED_COOLDOWN = int(os.environ.get("SELL_EMBED_COOLDOWN", "30"))
 SELL_EMBED_CACHE_TTL = int(os.environ.get("SELL_EMBED_CACHE_TTL", "86400"))
 SELL_EMBED_QUERY_PREFIX = os.environ.get("SELL_EMBED_QUERY_PREFIX", "0") == "1"
 SELL_PRICING_MODE = os.environ.get(

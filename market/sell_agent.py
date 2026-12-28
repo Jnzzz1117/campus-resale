@@ -13,7 +13,7 @@ from .demo import DEMO_USERS
 from .models import Category, Condition, Listing
 from .observability import SELL_DRAFT_DURATION, SELL_DRAFT_RUNS, SELL_TOOL_CALLS
 from .pricing import PRICING_MIN, estimate_price
-from .sell_model import ModelUnavailable, analyze_item, choose_marketplace_tools
+from .sell_model import ModelUnavailable, analyze_item, choose_marketplace_tools, choose_optional_tools
 from .sell_tools import get_market_stats, list_active_competition
 
 ITEM_HINTS = (
@@ -124,7 +124,7 @@ def draft_tool_results(owner, fields, demo, original, on_event=None):
         and not check_draft_policy(fields, original)
     )
 
-    def run_tool(name):
+    def run_tool(name, results):
         labels = {
             "check_policy": "发布规则检查",
             "search_similar_sales": "检索相似成交",
@@ -187,13 +187,23 @@ def draft_tool_results(owner, fields, demo, original, on_event=None):
                 )
 
     context = {key: fields[key] for key in ("title", "category", "condition")}
-    permitted = {"check_policy"}
+    core = {"check_policy"}
+    optional = set()
     if can_compare:
-        permitted.update(("search_similar_sales", "get_market_stats"))
+        core.add("search_similar_sales")
+        optional.add("get_market_stats")
     if can_check_duplicate:
-        permitted.update(("check_duplicate", "list_active_competition"))
-    used = choose_marketplace_tools(context, permitted, run_tool)
-    return results, used
+        core.add("check_duplicate")
+        optional.add("list_active_competition")
+    used = choose_marketplace_tools(context, core, lambda name: run_tool(name, results))
+    if not optional:
+        return results, used
+    extra = {}
+    try:
+        extra_used = choose_optional_tools(context, optional, lambda name: run_tool(name, extra))
+    except ModelUnavailable:
+        return results, used
+    return results | extra, used + extra_used
 
 
 def marketplace_checks(owner, fields, demo, plan="compare", *, original="", tool_results=None):

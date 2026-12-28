@@ -10,6 +10,7 @@ from redis.exceptions import RedisError
 
 from .models import Listing, SellingDraft
 from .sell_model import ModelUnavailable
+from .test_selling import tool_call
 
 STREAM = "/api/v1/seller/drafts/stream/"
 SYNC = "/api/v1/seller/drafts/"
@@ -29,6 +30,14 @@ def analyze(*args):
 
 def tools(context, permitted, run):
     used = ["check_policy", "search_similar_sales", "check_duplicate"]
+    for name in used:
+        if name in permitted:
+            run(name)
+    return used
+
+
+def optional_tools(context, permitted, run):
+    used = ["get_market_stats", "list_active_competition"]
     for name in used:
         if name in permitted:
             run(name)
@@ -55,6 +64,7 @@ class DraftStreamTests(TransactionTestCase):
         with (
             patch("market.sell_agent.analyze_item", side_effect=analyze),
             patch("market.sell_agent.choose_marketplace_tools", side_effect=tools),
+            patch("market.sell_agent.choose_optional_tools", side_effect=optional_tools),
         ):
             response = self.client.post(
                 STREAM, BODY, content_type="application/json", HTTP_ACCEPT="text/event-stream"
@@ -64,17 +74,43 @@ class DraftStreamTests(TransactionTestCase):
             self.assertIn("no-cache", response["Cache-Control"])
             self.assertEqual(response["X-Accel-Buffering"], "no")
             events = read_events(response)
-        self.assertEqual([name for name, _ in events], ["stage", "tool", "tool", "tool", "draft", "done"])
+        self.assertEqual(
+            [name for name, _ in events], ["stage", "tool", "tool", "tool", "tool", "tool", "draft", "done"]
+        )
         self.assertEqual(events[0][1]["engine"], "model")
         self.assertEqual(
             [data["name"] for name, data in events if name == "tool"],
-            ["check_policy", "search_similar_sales", "check_duplicate"],
+            [
+                "check_policy",
+                "search_similar_sales",
+                "check_duplicate",
+                "get_market_stats",
+                "list_active_competition",
+            ],
         )
         self.assertTrue(all(data["ok"] for name, data in events if name == "tool"))
         draft = self.owner.selling_drafts.get()
         self.assertEqual(events[-2][1]["id"], draft.pk)
         self.assertTrue(events[-1][1]["ok"])
         self.assertFalse(Listing.objects.exists())
+
+    def test_optional_tool_timeout_keeps_core_stream_and_model_draft(self):
+        core = ["check_policy", "search_similar_sales", "check_duplicate"]
+        with (
+            patch("market.sell_agent.analyze_item", side_effect=analyze),
+            patch(
+                "market.sell_model._read_json",
+                side_effect=[*(tool_call(name) for name in core), TimeoutError()],
+            ),
+        ):
+            events = read_events(self.client.post(STREAM, BODY, content_type="application/json"))
+        self.assertEqual([name for name, _ in events], ["stage", "tool", "tool", "tool", "draft", "done"])
+        self.assertEqual([data["name"] for name, data in events if name == "tool"], core)
+        self.assertEqual(events[-2][1]["engine"], "model")
+        self.assertTrue(events[-1][1]["ok"])
+        draft = self.owner.selling_drafts.get()
+        self.assertEqual(draft.analysis["tool_calls"], core)
+        self.assertNotIn("competition", draft.analysis)
 
     def test_unavailable_model_produces_rule_draft_and_no_fabricated_tools(self):
         with patch("market.sell_agent.analyze_item", side_effect=ModelUnavailable):
@@ -88,6 +124,7 @@ class DraftStreamTests(TransactionTestCase):
         with (
             patch("market.sell_agent.analyze_item", side_effect=analyze),
             patch("market.sell_agent.choose_marketplace_tools", side_effect=tools),
+            patch("market.sell_agent.choose_optional_tools", side_effect=optional_tools),
         ):
             content = self.client.post(SYNC, BODY, content_type="application/json").json()
             events = read_events(self.client.post(STREAM, BODY, content_type="application/json"))

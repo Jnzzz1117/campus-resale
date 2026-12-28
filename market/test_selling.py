@@ -239,6 +239,51 @@ class SellingToolDialogueTests(TestCase):
         self.assertEqual(follow_up[-1]["role"], "tool")
         self.assertEqual(follow_up[-1]["tool_call_id"], "call-search_similar_sales")
         self.assertEqual(json.loads(follow_up[-1]["content"])["result"]["matched"], 5)
+        requests = [json.loads(call.args[0].data) for call in transport.call_args_list]
+        for request in requests[:3]:
+            self.assertEqual({tool["function"]["name"] for tool in request["tools"]}, set(names[:3]))
+        for request in requests[3:]:
+            self.assertEqual({tool["function"]["name"] for tool in request["tools"]}, set(names[3:]))
+        self.assertEqual([item["role"] for item in requests[3]["messages"]], ["system", "user"])
+        self.assertEqual(requests[4]["messages"][-1]["tool_call_id"], "call-get_market_stats")
+        self.assertIn("count", json.loads(requests[4]["messages"][-1]["content"])["result"])
+
+    @override_settings(DEMO_MODE=True)
+    def test_optional_timeout_preserves_all_core_results(self):
+        core = ["check_policy", "search_similar_sales", "check_duplicate"]
+        responses = [*(tool_call(name) for name in core), tool_call("get_market_stats"), TimeoutError()]
+        draft, transport = self.generate(responses)
+        self.assertEqual(transport.call_count, 5)
+        self.assertEqual(draft.engine, "model")
+        self.assertEqual(draft.analysis["tool_calls"], core)
+        self.assertEqual(draft.analysis["suggestion"], "128.00")
+        self.assertNotIn("market_stats", draft.analysis)
+        self.assertNotIn("competition", draft.analysis)
+
+    @override_settings(DEMO_MODE=True)
+    def test_optional_invalid_call_ends_dialogue_without_executing_it(self):
+        core = ["check_policy", "search_similar_sales", "check_duplicate"]
+        responses = [
+            *(tool_call(name) for name in core),
+            tool_call("get_market_stats"),
+            tool_call("list_active_competition", '{"owner":5}'),
+        ]
+        with patch("market.sell_agent.list_active_competition") as competition:
+            draft, transport = self.generate(responses)
+        competition.assert_not_called()
+        self.assertEqual(transport.call_count, 5)
+        self.assertEqual(draft.engine, "model")
+        self.assertEqual(draft.analysis["tool_calls"], [*core, "get_market_stats"])
+        self.assertIn("market_stats", draft.analysis)
+        self.assertNotIn("competition", draft.analysis)
+
+    def test_optional_model_stop_is_a_normal_completion(self):
+        core = ["check_policy", "search_similar_sales", "check_duplicate"]
+        stop = {"choices": [{"finish_reason": "stop", "message": {"content": "DONE"}}]}
+        draft, transport = self.generate([*(tool_call(name) for name in core), stop])
+        self.assertEqual(transport.call_count, 4)
+        self.assertEqual(draft.engine, "model")
+        self.assertEqual(draft.analysis["tool_calls"], core)
 
     def test_timeout_falls_back_to_text_fields(self):
         draft, _ = self.generate([TimeoutError()])

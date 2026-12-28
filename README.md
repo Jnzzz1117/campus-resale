@@ -148,15 +148,19 @@ docker compose exec -T web python manage.py reconcile_ledger --strict
 登录卖家账号，打开 [智能帮卖](http://127.0.0.1:8096/sell/)。输入商品描述、选传照片，或在演示模式点击「使用示例」。模型提取商品名、分类和描述。成色以卖家填写的内容为准，信息不足时可在草稿里补齐。
 
 - [模型接口](market/sell_model.py) 先提取结构化草稿，再用函数声明发起多轮对话。全栈版开启工具调用。经典版默认使用一次模型提取与规则编排。
-- [帮卖编排](market/sell_agent.py) 按草稿字段和权限提供 `check_policy`、`search_similar_sales`、`check_duplicate`、`get_market_stats` 和 `list_active_competition`。模型决定调用次序，每轮收到上一轮工具结果。服务端校验工具名、参数和轮数。定价沿用 TF-IDF 检索与中位数，规则复核同时检查卖家原文和模型草稿。
+- [帮卖编排](market/sell_agent.py) 按草稿字段和权限提供只读工具。模型决定调用次序，每轮收到上一轮工具结果。服务端校验工具名、参数和轮数。定价使用相似成交的中位数，规则同时复核卖家原文和模型草稿。
 - [审核与发布](market/sell_views.py) 保存账号私有的草稿。页面允许改价和重新查价。点击确认后，服务器在事务内复核价格与权限，再创建商品。重复确认同一草稿会跳转至已发布商品。
-- 模型识别失败时用文字规则填充字段。工具对话失败时保留已识别字段，回退到规则检查。数据工具本身失败时跳过本次依赖查询。卖家确认发布后，照片才会出现在商品详情。模型请求在本机处理。
+- 模型识别失败时用文字规则填充字段。核心工具对话失败时保留已识别字段，回退到规则检查。卖家确认发布后，照片才会出现在商品详情。模型请求在本机处理。
 
 三工具版本的本机评测覆盖 30 条文本和 3 条图片。模型可用组 29/29 完成多轮工具调用，平均每条 1,961.06 ms。最终草稿字段正确 87/99，违规复核 6/6。6 条提示注入样例均未触发发布，其中 2 条仍有分类错误。主动断开模型的 4 条样例全部触发文字规则降级。见 [逐条结果与失败试验](docs/sell-agent-eval.md)。
 
 耳机演示会从 5 笔模拟成交得到 128 元的参考中位价。该价格来自检索结果，可以按样本手工复算。
 
 ### 只读工具
+
+核心审核先交给模型从发布规则、相似成交和同名检查中选用。核心完成后，独立对话提供成交统计和在售概况，等待预算为 0.5 秒。模型只提交工具名与空参数。增强对话超时只丢弃增强结果，核心结果和模型草稿保留。Compose 默认给视觉模型 4 个推理线程，可用 `SELL_MODEL_THREADS` 调整。
+
+33 条固定样例回归中，模型可用组 29/29 完成至少两轮，降级 0/29，平均 2,721.97 ms。最终字段正确 87/99。两项新增工具共成功调用 26 次（成交统计 13，在售概况 13）。违规复核 6/6、注入未发布 6/6、主动断开降级 4/4。[回归证据](docs/phase-4-5-regression-fix.md) · [逐条 JSON](docs/sell-agent-phase4-1-eval.json)
 
 | 工具 | 何时提供 | 返回 |
 | --- | --- | --- |
@@ -176,7 +180,7 @@ docker compose exec -T web python manage.py reconcile_ledger --strict
 | `instruction`、`patch` | 卖家诉求和实际应用的字段改动 |
 | `fields_before`、`fields_after`、`checks` | 服务端审计快照及重新检查结果 |
 
-审核页展示最近 5 轮。真实评测覆盖 16 组、36 轮，最终字段正确 47/55，合法修订准确完成 18/26，非法或越权请求拦截 9/9。平均每轮 1,171.82 ms，P95 2,819.94 ms。旧 33 条样例复测中，最终字段仍为 87/99，至少两轮工具调用从 29/29 降到 18/29，平均耗时从 1,961.06 ms 变为 4,192.34 ms。[多轮评测](docs/sell-agent-multiturn-eval.md) · [旧样例复测](docs/sell-agent-phase4-regression.json)
+审核页展示最近 5 轮。真实评测覆盖 16 组、36 轮，最终字段正确 47/55，合法修订准确完成 18/26，非法或越权请求拦截 9/9。平均每轮 1,112.03 ms，P95 2,158.74 ms。见[逐轮修订评测](docs/sell-agent-multiturn-eval.md)。
 
 ### 流式草稿进度
 
@@ -202,7 +206,7 @@ docker compose exec -T web python manage.py reconcile_ledger --strict
 
 Docker 的 `--profile model` 同时启动生成模型和私网 BGE 向量服务。将 [BGE-small-zh-v1.5 GGUF](https://huggingface.co/CompendiumLabs/bge-small-zh-v1.5-gguf/resolve/main/bge-small-zh-v1.5-f16.gguf) 保存为 `local-model/bge-small-zh-v1.5-f16.gguf`。文件为 47,886,240 字节，SHA-256 为 `ab9b81d9cd329c712eee379cf0068eabe6a5e2a01d0def61535eba9384085e2c`。
 
-Docker 默认 `SELL_PRICING_MODE=hybrid`，可在 `.env` 改为 `tfidf`。经典版本机默认使用 TF-IDF。模型不可用时保留词面定价。缓存失败时直接查询模型；向量默认缓存 24 小时。相关变量 `SELL_EMBED_ORIGIN`、`SELL_EMBED_MODEL`、`SELL_EMBED_TIMEOUT`、`SELL_EMBED_CACHE_TTL`、`SELL_EMBED_QUERY_PREFIX` 和 `SELL_PRICING_LEXICAL_WEIGHT` 见 [.env 示例](.env.example)。
+Docker 默认 `SELL_PRICING_MODE=hybrid`，可在 `.env` 改为 `tfidf`。经典版本机默认使用 TF-IDF。模型不可用时保留词面定价。缓存失败时直接查询模型，向量默认缓存 24 小时。停用 embed 后的耳机冷请求在 2,037.646 ms 返回 5 笔成交与 128.00 元建议价，冷却内重复请求为 33.348 ms。见[定价故障演练](docs/phase-4-1-embedding-pricing.md)。
 
 40 条模拟数据标注中，混合召回 Recall@5 为 0.4667，TF-IDF 为 0.3259，二者均有 1/13 假报价。耳机仍由 5 笔模拟成交算出 128.00 元。参见[定价评测](docs/pricing-recall-eval.md)和[模型与降级实测](docs/phase-4-1-embedding-pricing.md)。
 
@@ -211,7 +215,8 @@ Docker 默认 `SELL_PRICING_MODE=hybrid`，可在 `.env` 改为 `tfidf`。经典
 | --- | --- |
 | `SELL_EMBED_ORIGIN` | 原生 `http://127.0.0.1:8098`，Compose `http://embed:8098` |
 | `SELL_EMBED_MODEL` | `bge-small-zh-v1.5` |
-| `SELL_EMBED_TIMEOUT` | `5` 秒 socket 超时 |
+| `SELL_EMBED_TIMEOUT` | 默认 `2.0` 秒，每批请求的总等待时限，覆盖 DNS 和 HTTP 响应 |
+| `SELL_EMBED_COOLDOWN` | 默认 `30` 秒。请求失败后短暂跳过服务调用，已缓存向量仍可使用，`0` 关闭冷却 |
 | `SELL_EMBED_CACHE_TTL` | `86400` 秒，`0` 绕过向量缓存 |
 | `SELL_EMBED_QUERY_PREFIX` | `0`，设置 `1` 在查询上附加 BGE 指令前缀 |
 | `SELL_PRICING_MODE` | Docker `hybrid`，经典版 `tfidf` |
