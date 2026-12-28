@@ -16,3 +16,8 @@
 | 40 条 | 模拟演示库的标注查询 | docs/pricing-recall-eval.md |
 | 50 VU | 达延迟及错误率门槛的最高实测档位 | docs/phase-3-3-loadtest.md |
 <!-- FACTS:END -->
+
+## 演示口径
+
+- 耳机成色为 `good` 时，命中 5 笔模拟成交，金额 95、109、128、145、159 元，建议价 128.00 元。改成色后按新条件重新估价。[当前演示栈验收](../phase-5-2-demo-script.md)
+- SQLite 和 Docker MySQL 各 149 项测试通过，本机行覆盖率 92.83%。[v0.4.1 实测](../phase-4-5-regression-fix.md)
