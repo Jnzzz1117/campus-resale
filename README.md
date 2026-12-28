@@ -1,28 +1,36 @@
 [![CI](https://github.com/Jnzzz1117/campus-resale/actions/workflows/ci.yml/badge.svg)](https://github.com/Jnzzz1117/campus-resale/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Jnzzz1117/campus-resale)](https://github.com/Jnzzz1117/campus-resale/releases/latest)
+![149 tests](https://img.shields.io/badge/tests-149-238636)
+![coverage 92.83%](https://img.shields.io/badge/coverage-92.83%25-238636)
+![Python 3.13](https://img.shields.io/badge/Python-3.13-3776ab)
 
 # 拾集 · 校园二手交易与智能帮卖平台
 
 面向校园场景的全栈交易应用，支持单件商品的并发预订、实时订单和本地模型帮卖。
+
+作品集：[入口](docs/portfolio/README.md) · [架构图](docs/portfolio/architecture.md) · [演示脚本](docs/portfolio/demo-3min.md) · [简历要点](docs/portfolio/resume-bullets.md) · [面试稿](docs/portfolio/interview-script.md)
 
 - 商品发布、筛选、预订、面交留言，以及未付款订单的超时关单。
 - 模拟担保支付、复式记账、Outbox 订单通知及对账。
 - 公开商品列表缓存、相似成交检索和可追溯建议价。
 - 从图文生成草稿、多轮只读工具调用和卖家确认发布。
 
-```mermaid
-flowchart LR
-  browser["浏览器"] -->|"生产 HTTPS / WSS"| proxy["Nginx"]
-  proxy --> web["Vue 页面 / Django ASGI"]
-  web --> db["MySQL"]
-  web --> redis["Redis"]
-  web --> model["本地模型"]
-  beat["Celery Beat"] --> redis
-  redis --> worker["Celery Worker"]
-  worker --> db
-```
+![系统架构](docs/portfolio/architecture.svg)
+
+## 30 秒读懂拾集
+
+| 能力 | 实现 | 证据 |
+| --- | --- | --- |
+| 并发预订 | 行锁、版本号与唯一索引约束有效订单，固定实验记录 315 次业务冲突、0 次异常 | [并发预订](docs/phase-3-3-loadtest.md#并发预订) |
+| 模拟担保交易 | 托管、放款、退款写复式分录，严格对账 8 PASS | [账本](docs/ledger.md) · [对账实测](docs/phase-5-2-demo-script.md) |
+| 语义定价 | 40 条模拟标注，Hybrid 的 Recall@5 为 0.4667 | [召回评测](docs/pricing-recall-eval.md) |
+| SSE 智能帮卖 | 页面逐步收到识别、工具和草稿保存结果 | [流式探针](docs/phase-4-2-sse-streaming.md) |
+| 工具与修订 | 两阶段只读工具在在线组完成 29/29，草稿修订留审计 | [固定样例回归](docs/phase-4-5-regression-fix.md) |
+| 可观测性 | Prometheus 抓取 Web 与 Worker，Grafana 总览 13 个面板 | [监控拓扑](docs/phase-5-1-architecture.md) |
 
 ## 文档索引
 
+- [作品集入口](docs/portfolio/README.md) · [一页架构](docs/portfolio/architecture.md) · [录屏脚本](docs/portfolio/demo-3min.md) · [简历条目](docs/portfolio/resume-bullets.md) · [口述稿](docs/portfolio/interview-script.md) · [数字速查](docs/portfolio/facts.md)
 - [架构与流程图](docs/architecture.md)
 - ADR [基础设施](docs/adr/0001-mysql-redis-celery-channels.md)、[版本化缓存](docs/adr/0002-versioned-catalog-cache.md)、[本地模型与规则兜底](docs/adr/0003-local-model-and-rule-fallback.md)
 - [Phase 1 设计](docs/phase-1-design.md) · [工具链](docs/phase-1-1-toolchain.md) · [覆盖率](docs/phase-1-2-coverage.md) · [CI](docs/phase-1-3-ci.md)
@@ -346,6 +354,8 @@ Phase 4 双库各通过 140 项测试，行覆盖率为 92.67%（4213/4546）。
 - 免密切换演示账号只在 `DEBUG` 和 `MARKET_DEMO` 同时开启时可用，两个角色共用本机演示数据。
 - 经典版 SQLite 适合本机教学和演示。全栈版以 MySQL 验证交易。
 - DRF 缓存限流适合控制一般用量，高并发下的计数有误差。Redis 不可用时，普通 API 可继续工作，草稿创建返回 HTTP 503。
+
+作品集包装见 [docs/portfolio/README.md](docs/portfolio/README.md)。三分钟演示录屏由作者本机录制，脚本见 [docs/portfolio/demo-3min.md](docs/portfolio/demo-3min.md)。
 
 ## 可观测性与压测
 
