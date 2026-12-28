@@ -1,25 +1,34 @@
 # 拾集架构
 
-## 容器拓扑
+## 系统总览（v0.4.1）
 
-生产覆盖层只发布 Nginx 的宿主机端口。基础 Compose 供本机演示，使用 Daphne。两套 Compose 各用独立的数据卷。
+主图也提供[原生 SVG](portfolio/architecture.svg)，可以离线查看。演示栈的 Vue 入口直连 Daphne，生产覆盖层通过 Nginx 接入 Uvicorn。两套环境各用独立数据卷。
 
 ```mermaid
 flowchart LR
-  browser["浏览器"] -->|"HTTPS / WSS"| nginx["Nginx"]
-  cert["OpenSSL 初始化容器"] --> tls["证书卷"]
-  tls --> nginx
-  nginx -->|"API、页面、静态、WebSocket"| web["Django + Uvicorn"]
-  nginx -->|"读取商品照片"| media["媒体卷"]
-  web --> media
-  web --> db["MySQL 8.4"]
-  web --> redis["Redis 7"]
-  web --> model["llama.cpp / Qwen3.5"]
+  browser["浏览器 · Vue 3 SPA /app/"] -->|"HTTPS / WSS"| nginx["Nginx · 8088 跳转 8443"]
+  browser -. "演示 8096" .-> web["Django ASGI · DRF、SSE、Channels"]
+  cert["certificate · 一次性初始化"] -. "证书卷" .-> nginx
+  nginx -->|"REST / WebSocket / SSE 关缓冲"| web
+  web --> db[("MySQL 8.4 · 交易、账本、Outbox、修订")]
+  web --> redis[("Redis 7 · 缓存、限流、Channels、Celery Broker")]
+  web --> model["model:8097 · Qwen3.5-0.8B / llama.cpp"]
+  web --> embed["embed:8098 · bge-small-zh-v1.5"]
   beat["Celery Beat"] -->|"定时任务"| redis
-  redis -->|"队列"| worker["Celery Worker"]
-  worker -->|"处理过期预订"| db
-  worker -->|"缓存与订单事件"| redis
+  redis -->|"任务队列"| worker["Celery Worker · 关单、Outbox、对账"]
+  worker -->|"账本与 Outbox 中继"| db
+  worker -->|"订单状态通知"| redis
+  prom["Prometheus · 5 条告警"] -->|"抓取 /metrics/"| web
+  prom -->|"抓取 9101"| worker
+  grafana["Grafana · 13 个面板"] -->|"查询"| prom
 ```
+
+| 部署 | Compose 服务 | 宿主机入口 |
+| --- | --- | --- |
+| 演示 · 9 个 | `db`、`redis`、`web`、`beat`、`worker`、`model`、`embed`、`prometheus`、`grafana` | Web `127.0.0.1:8096`，Prometheus `127.0.0.1:9090`，Grafana `127.0.0.1:3000`。MySQL 和 Redis 也绑定本机，具体见 [Compose 配置](../compose.yml)。 |
+| 生产 · 11 个 | `nginx`、`web`、`worker`、`beat`、`db`、`redis`、`model`、`embed`、`prometheus`、`grafana` 和 `certificate` | 仅 Nginx 绑定 `127.0.0.1:8088` 和 `127.0.0.1:8443`，其余走私网。长驻 10 个，`certificate` 完成后退出。 |
+
+生产配置对 `/api/v1/seller/drafts/stream/` 设置 `proxy_buffering off`。Web 演示进程使用 Daphne，生产用两个 Uvicorn 工作进程。两套的 `model` 与 `embed` 均走 Compose 私网；生产 Prometheus 和 Grafana 同样不映射宿主机端口，外部 `/metrics/` 返回 404。[配置验收](phase-5-1-architecture.md)
 
 ## 商品列表请求
 
@@ -150,3 +159,25 @@ flowchart LR
 ```
 
 分类、成色、时间窗口及样本源由 SQL 约束。模型选择只读工具，参数由草稿字段构造。草稿修订审计与字段更新在同一事务提交。嵌入服务故障时回退到 TF-IDF，生成模型提取故障时走文字规则。
+
+## 组件速查表
+
+| 组件 / 机制 | 代码位置 | 端口 / 路由 | 一句话职责 | 证据链接 |
+| --- | --- | --- | --- | --- |
+| Web | [ops/web.sh](../ops/web.sh) | 私网 `web:8000` | 提供 Vue 页面、REST、SSE 和订单 WebSocket | [生产部署](phase-1-4-production.md) |
+| Worker | [market/tasks.py](../market/tasks.py) | 采集端口 `9101` | 关单、Outbox 中继、定时对账 | [Outbox](outbox.md) |
+| Beat | [settings.py](../campus_market/settings.py) | Redis Broker | 向 Celery 队列投递定时任务 | [Outbox](outbox.md) |
+| MySQL | [compose.yml](../compose.yml) | 私网 `3306` | 保存交易、账本、草稿和审计 | [账本](ledger.md) |
+| Redis | [settings.py](../campus_market/settings.py) | 私网 `6379` | 供缓存、限流、Channels 与 Celery 使用 | [缓存 ADR](adr/0002-versioned-catalog-cache.md) |
+| 本地生成模型 | [sell_model.py](../market/sell_model.py) | `model:8097` | 提取图文草稿并选择只读工具 | [回归证据](phase-4-5-regression-fix.md) |
+| Embedding | [embeddings.py](../market/embeddings.py) | `embed:8098` | 批量生成中文向量，缺失时有回退路径 | [向量服务](phase-4-1-embedding-pricing.md) |
+| Prometheus | [prometheus.yml](../ops/prometheus/prometheus.yml) | 演示 `9090` | 抓取 Web 与 Worker，加载告警规则 | [监控](phase-3-2-monitoring.md) |
+| Grafana | [总览定义](../ops/grafana/dashboards/shiji-overview.json) | 演示 `3000` | 查询 Prometheus 并展示总览面板 | [面板验收](phase-4-4-docs.md) |
+| Nginx | [nginx.conf](../ops/nginx.conf) | 生产 `8088` / `8443` | TLS 入口，转发 SSE 时关闭缓冲 | [TLS 流式验收](phase-4-2-sse-streaming.md) |
+| 证书初始化 | [compose.prod.yml](../compose.prod.yml) | 私有证书卷 | 初始化本机自签证书后退出 | [生产部署](phase-1-4-production.md) |
+| SSE | [sell_stream.py](../market/sell_stream.py) | `/api/v1/seller/drafts/stream/` | 推送工作流阶段和草稿结果 | [流式验收](phase-4-2-sse-streaming.md) |
+| Outbox | [outbox.py](../market/outbox.py) | MySQL / Redis Channels | 事务内落事件，异步投递并记录进度 | [Outbox](outbox.md) |
+| 复式账本与对账 | [ledger.py](../market/ledger.py) / [reconcile.py](../market/reconcile.py) | `reconcile_ledger --strict` | 记录模拟资金分录，核验订单和余额 | [账本](ledger.md) |
+| 语义定价 | [pricing.py](../market/pricing.py) | `/api/v1/pricing/` | 从已成交样本召回并取中位数 | [召回评测](pricing-recall-eval.md) |
+| 两阶段工具链 | [sell_agent.py](../market/sell_agent.py) | `/api/v1/seller/drafts/` | 先审核，增强失败时保留核心结果 | [回归证据](phase-4-5-regression-fix.md) |
+| 修订审计 | [sell_revision.py](../market/sell_revision.py) | `/api/v1/seller/drafts/<pk>/revise/` | 以白名单补丁更新草稿并记录审计 | [修订评测](sell-agent-multiturn-eval.md) |

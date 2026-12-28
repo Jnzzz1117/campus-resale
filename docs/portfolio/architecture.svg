@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" role="img" aria-labelledby="title description" font-family="'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif">
+  <title id="title">拾集系统总览</title>
+  <desc id="description">从浏览器到 Django、交易数据、本地 AI 和可观测性。</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#63758c" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1600" height="1000" rx="0" fill="#ffffff" stroke="none" />
+  <text x="53" y="66" font-size="40" fill="#142b45" font-weight="700" text-anchor="start">拾集 · 系统总览</text>
+  <text x="54" y="102" font-size="21" fill="#40526a" font-weight="400" text-anchor="start">校园二手交易与智能帮卖平台</text>
+  <text x="1546" y="67" font-size="19" fill="#26374b" font-weight="700" text-anchor="end">单机 Docker Compose · 单库</text>
+  <text x="1546" y="100" font-size="16" fill="#26374b" font-weight="400" text-anchor="end">演示 9 服务 · 生产长驻 10 容器，另有证书初始化</text>
+  <line x1="53" y1="125" x2="1547" y2="125" stroke="#dde5ee" />
+  <rect x="53" y="147" width="310" height="555" rx="12" fill="#f6f8fc" stroke="#d7dfeb" />
+  <text x="75" y="184" font-size="20" fill="#284361" font-weight="700" text-anchor="start">客户端与入口</text>
+  <rect x="427" y="147" width="464" height="555" rx="12" fill="#eef5ff" stroke="#c5d9ef" />
+  <text x="449" y="184" font-size="20" fill="#214b75" font-weight="700" text-anchor="start">应用与后台任务</text>
+  <rect x="991" y="147" width="555" height="210" rx="12" fill="#f3f0fc" stroke="#d9cdef" />
+  <text x="1013" y="184" font-size="20" fill="#584283" font-weight="700" text-anchor="start">本地 AI</text>
+  <rect x="991" y="367" width="555" height="335" rx="12" fill="#ecf6f1" stroke="#c5dfd1" />
+  <text x="1013" y="404" font-size="20" fill="#215d50" font-weight="700" text-anchor="start">交易与缓存数据</text>
+  <rect x="53" y="741" width="1493" height="180" rx="12" fill="#fff6e8" stroke="#efd7aa" />
+  <text x="75" y="778" font-size="20" fill="#6f4c23" font-weight="700" text-anchor="start">可观测性</text>
+  <path d="M 203 308 V 382" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+  <path d="M 343 452 H 400 V 374 H 455" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+  <path d="M 343 246 H 389 V 322 H 455" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" stroke-dasharray="5 5" />
+  <path d="M 203 595 V 533" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" stroke-dasharray="5 5" />
+  <path d="M 842 325 H 908 V 230 H 1004" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+  <path d="M 842 347 H 925 V 196 H 1401 V 213" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+  <path d="M 842 379 H 943 V 456 H 1004" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+  <path d="M 842 401 H 972 V 414 H 1411 V 425" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+  <path d="M 635 579 H 650 V 646 H 1430 V 598" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+  <path d="M 1320 598 V 617 H 955 V 551 H 854" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+  <path d="M 854 589 H 980 V 555 H 1004" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+  <path d="M 563 852 H 401" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+  <path d="M 1120 852 H 915" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+  <path d="M 510 431 V 460 H 438 V 717 H 244 V 804" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" stroke-dasharray="5 5" />
+  <path d="M 712 635 V 708 H 345 V 804" stroke="#63758c" stroke-width="2" fill="none" marker-end="url(#arrow)" stroke-dasharray="5 5" />
+  <g>
+    <title>浏览器</title>
+    <desc>Vue 3 SPA · /app/。草稿审核、订单与钱包</desc>
+    <rect x="74" y="206" width="269" height="102" rx="12" fill="#ffffff" stroke="#d7dfeb" />
+    <rect x="88" y="222" width="4" height="16" rx="2" fill="#284361" stroke="none" />
+    <text x="102" y="237" font-size="20" fill="#284361" font-weight="700" text-anchor="start">浏览器</text>
+    <text x="93" y="264" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">Vue 3 SPA · /app/</text>
+    <text x="93" y="287" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">草稿审核、订单与钱包</text>
+  </g>
+  <g>
+    <title>Nginx · 生产入口</title>
+    <desc>8088 跳转 HTTPS 8443。代理 HTTPS / WSS。SSE 路由关闭缓冲。外部 /metrics/ 返回 404</desc>
+    <rect x="74" y="382" width="269" height="151" rx="12" fill="#ffffff" stroke="#d7dfeb" />
+    <rect x="88" y="398" width="4" height="16" rx="2" fill="#284361" stroke="none" />
+    <text x="102" y="413" font-size="20" fill="#284361" font-weight="700" text-anchor="start">Nginx · 生产入口</text>
+    <text x="93" y="440" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">8088 跳转 HTTPS 8443</text>
+    <text x="93" y="463" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">代理 HTTPS / WSS</text>
+    <text x="93" y="486" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">SSE 路由关闭缓冲</text>
+    <text x="93" y="509" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">外部 /metrics/ 返回 404</text>
+  </g>
+  <g>
+    <title>certificate</title>
+    <desc>一次性初始化，自签证书卷</desc>
+    <rect x="74" y="595" width="269" height="86" rx="12" fill="#ffffff" stroke="#d7dfeb" />
+    <rect x="88" y="611" width="4" height="16" rx="2" fill="#284361" stroke="none" />
+    <text x="102" y="626" font-size="20" fill="#284361" font-weight="700" text-anchor="start">certificate</text>
+    <text x="93" y="653" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">一次性初始化，自签证书卷</text>
+  </g>
+  <text x="214" y="348" font-size="15" fill="#53667b" font-weight="400" text-anchor="start">HTTPS / WSS</text>
+  <text x="337" y="213" font-size="14" fill="#53667b" font-weight="400" text-anchor="start">演示 8096 直连</text>
+  <text x="211" y="572" font-size="15" fill="#53667b" font-weight="400" text-anchor="start">证书卷</text>
+  <g>
+    <title>web · Django ASGI</title>
+    <desc>演示 Daphne · 生产 Uvicorn 双工作进程。DRF REST · SSE 阶段事件。Channels 推送订单变化。修订白名单补丁与行锁复核</desc>
+    <rect x="455" y="286" width="387" height="145" rx="12" fill="#ffffff" stroke="#c5d9ef" />
+    <rect x="469" y="302" width="4" height="16" rx="2" fill="#214b75" stroke="none" />
+    <text x="483" y="317" font-size="20" fill="#214b75" font-weight="700" text-anchor="start">web · Django ASGI</text>
+    <text x="474" y="344" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">演示 Daphne · 生产 Uvicorn 双工作进程</text>
+    <text x="474" y="367" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">DRF REST · SSE 阶段事件</text>
+    <text x="474" y="390" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">Channels 推送订单变化</text>
+    <text x="474" y="413" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">修订白名单补丁与行锁复核</text>
+  </g>
+  <g>
+    <title>beat</title>
+    <desc>Celery 定时调度。任务提交到 Redis</desc>
+    <rect x="455" y="505" width="180" height="106" rx="12" fill="#ffffff" stroke="#c5d9ef" />
+    <rect x="469" y="521" width="4" height="16" rx="2" fill="#214b75" stroke="none" />
+    <text x="483" y="536" font-size="20" fill="#214b75" font-weight="700" text-anchor="start">beat</text>
+    <text x="474" y="563" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">Celery 定时调度</text>
+    <text x="474" y="586" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">任务提交到 Redis</text>
+  </g>
+  <g>
+    <title>worker</title>
+    <desc>过期关单。Outbox 中继。执行定时对账</desc>
+    <rect x="664" y="505" width="190" height="130" rx="12" fill="#ffffff" stroke="#c5d9ef" />
+    <rect x="678" y="521" width="4" height="16" rx="2" fill="#214b75" stroke="none" />
+    <text x="692" y="536" font-size="20" fill="#214b75" font-weight="700" text-anchor="start">worker</text>
+    <text x="683" y="563" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">过期关单</text>
+    <text x="683" y="586" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">Outbox 中继</text>
+    <text x="683" y="609" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">执行定时对账</text>
+  </g>
+  <text x="481" y="662" font-size="16" fill="#40526a" font-weight="400" text-anchor="start">Redis Broker → Worker · Channels</text>
+  <text x="481" y="686" font-size="16" fill="#40526a" font-weight="400" text-anchor="start">Outbox 事务内落库 · 提交后投递</text>
+  <g>
+    <title>model · 8097</title>
+    <desc>llama.cpp · Qwen3.5-0.8B。单并发槽位，核心与增强分段</desc>
+    <rect x="1004" y="213" width="238" height="116" rx="12" fill="#ffffff" stroke="#d9cdef" />
+    <rect x="1018" y="229" width="4" height="16" rx="2" fill="#584283" stroke="none" />
+    <text x="1032" y="244" font-size="20" fill="#584283" font-weight="700" text-anchor="start">model · 8097</text>
+    <text x="1023" y="271" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">llama.cpp · Qwen3.5-0.8B</text>
+    <text x="1023" y="294" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">单并发槽位，核心与增强分段</text>
+  </g>
+  <g>
+    <title>embed · 8098</title>
+    <desc>bge-small-zh-v1.5 · 512 维。TF-IDF 回退与失败冷却</desc>
+    <rect x="1281" y="213" width="244" height="116" rx="12" fill="#ffffff" stroke="#d9cdef" />
+    <rect x="1295" y="229" width="4" height="16" rx="2" fill="#584283" stroke="none" />
+    <text x="1309" y="244" font-size="20" fill="#584283" font-weight="700" text-anchor="start">embed · 8098</text>
+    <text x="1300" y="271" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">bge-small-zh-v1.5 · 512 维</text>
+    <text x="1300" y="294" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">TF-IDF 回退与失败冷却</text>
+  </g>
+  <g>
+    <title>MySQL 8.4</title>
+    <desc>商品、预订与模拟支付。复式凭证 · Outbox。卖家草稿与修订审计。行锁 + 版本号 + 唯一索引</desc>
+    <rect x="1004" y="425" width="238" height="173" rx="12" fill="#ffffff" stroke="#c5dfd1" />
+    <rect x="1018" y="441" width="4" height="16" rx="2" fill="#215d50" stroke="none" />
+    <text x="1032" y="456" font-size="20" fill="#215d50" font-weight="700" text-anchor="start">MySQL 8.4</text>
+    <text x="1023" y="483" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">商品、预订与模拟支付</text>
+    <text x="1023" y="506" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">复式凭证 · Outbox</text>
+    <text x="1023" y="529" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">卖家草稿与修订审计</text>
+    <text x="1023" y="552" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">行锁 + 版本号 + 唯一索引</text>
+  </g>
+  <g>
+    <title>Redis 7</title>
+    <desc>列表缓存、限流、向量缓存。Channels 通道层。Celery Broker。向量默认缓存 24 小时</desc>
+    <rect x="1281" y="425" width="244" height="173" rx="12" fill="#ffffff" stroke="#c5dfd1" />
+    <rect x="1295" y="441" width="4" height="16" rx="2" fill="#215d50" stroke="none" />
+    <text x="1309" y="456" font-size="20" fill="#215d50" font-weight="700" text-anchor="start">Redis 7</text>
+    <text x="1300" y="483" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">列表缓存、限流、向量缓存</text>
+    <text x="1300" y="506" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">Channels 通道层</text>
+    <text x="1300" y="529" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">Celery Broker</text>
+    <text x="1300" y="552" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">向量默认缓存 24 小时</text>
+  </g>
+  <text x="1017" y="636" font-size="17" fill="#40526a" font-weight="400" text-anchor="start">复式凭证 · 对账 8 项</text>
+  <text x="1017" y="665" font-size="17" fill="#40526a" font-weight="400" text-anchor="start">AI 工具只读 · 卖家审核后确认发布</text>
+  <g>
+    <title>采集端点</title>
+    <desc>Web /metrics/ · 18 族指标。Worker 9101 · 私网采集</desc>
+    <rect x="80" y="804" width="321" height="94" rx="12" fill="#ffffff" stroke="#efd7aa" />
+    <rect x="94" y="820" width="4" height="16" rx="2" fill="#6f4c23" stroke="none" />
+    <text x="108" y="835" font-size="20" fill="#6f4c23" font-weight="700" text-anchor="start">采集端点</text>
+    <text x="99" y="862" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">Web /metrics/ · 18 族指标</text>
+    <text x="99" y="885" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">Worker 9101 · 私网采集</text>
+  </g>
+  <g>
+    <title>Prometheus</title>
+    <desc>抓取 Web 与 Worker。5 条告警规则</desc>
+    <rect x="563" y="804" width="352" height="94" rx="12" fill="#ffffff" stroke="#efd7aa" />
+    <rect x="577" y="820" width="4" height="16" rx="2" fill="#6f4c23" stroke="none" />
+    <text x="591" y="835" font-size="20" fill="#6f4c23" font-weight="700" text-anchor="start">Prometheus</text>
+    <text x="582" y="862" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">抓取 Web 与 Worker</text>
+    <text x="582" y="885" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">5 条告警规则</text>
+  </g>
+  <g>
+    <title>Grafana</title>
+    <desc>查询 Prometheus。拾集总览 · 13 个面板</desc>
+    <rect x="1120" y="804" width="397" height="94" rx="12" fill="#ffffff" stroke="#efd7aa" />
+    <rect x="1134" y="820" width="4" height="16" rx="2" fill="#6f4c23" stroke="none" />
+    <text x="1148" y="835" font-size="20" fill="#6f4c23" font-weight="700" text-anchor="start">Grafana</text>
+    <text x="1139" y="862" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">查询 Prometheus</text>
+    <text x="1139" y="885" font-size="17" fill="#26374b" font-weight="400" text-anchor="start">拾集总览 · 13 个面板</text>
+  </g>
+  <text x="481" y="835" font-size="15" fill="#26374b" font-weight="400" text-anchor="middle">抓取</text>
+  <text x="1018" y="835" font-size="15" fill="#26374b" font-weight="400" text-anchor="middle">查询</text>
+  <text x="54" y="954" font-size="16" fill="#53667b" font-weight="400" text-anchor="start">生产覆盖层仅暴露 Nginx，模型与监控服务留在 Compose 私网。</text>
+  <text x="54" y="977" font-size="16" fill="#53667b" font-weight="400" text-anchor="start">演示监控仅绑定本机 · Prometheus 9090 / Grafana 3000</text>
+  <text x="1546" y="976" font-size="15" fill="#53667b" font-weight="400" text-anchor="end">虚线表示演示直连、证书来源或采集端点</text>
+</svg>
